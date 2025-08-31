@@ -3,6 +3,7 @@ import Navigation from "@/components/navigation";
 import HeroSection from "@/components/hero-section";
 import ServiceCategories from "@/components/service-categories";
 import TrustSection from "@/components/trust-section";
+import PlatformStatistics from "@/components/platform-statistics";
 import Footer from "@/components/footer";
 
 export default function Home() {
@@ -21,6 +22,7 @@ export default function Home() {
         <HeroSection />
         <ServiceCategories />
         <TrustSection />
+        <PlatformStatistics />
       </main>
       <Footer />
     </div>

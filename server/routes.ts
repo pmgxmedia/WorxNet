@@ -65,6 +65,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public platform statistics (for frontend display)
+  app.get("/api/stats", async (req, res) => {
+    try {
+      const [providers, enquiries, applications] = await Promise.all([
+        storage.getProviders(),
+        storage.getEnquiries(),
+        storage.getProviderApplications()
+      ]);
+
+      const stats = {
+        totalProviders: providers.length,
+        verifiedProviders: providers.filter(p => p.isVerified).length,
+        premiumProviders: providers.filter(p => p.isPremium).length,
+        totalEnquiries: enquiries.length,
+        newEnquiries: enquiries.filter(e => e.status === 'new').length,
+        assignedEnquiries: enquiries.filter(e => e.status === 'assigned').length,
+        totalApplications: applications.length,
+        pendingApplications: applications.filter(a => a.status === 'pending').length,
+        approvedApplications: applications.filter(a => a.status === 'approved').length,
+        rejectedApplications: applications.filter(a => a.status === 'rejected').length,
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching public stats:", error);
+      res.status(500).json({ message: "Failed to fetch statistics" });
+    }
+  });
+
   // Register admin routes
   registerAdminRoutes(app);
 

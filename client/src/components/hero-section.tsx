@@ -58,21 +58,6 @@ export default function HeroSection() {
             </div>
           </div>
 
-          {/* Trust Indicators */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-            <div className="text-center" data-testid="stat-verified-providers">
-              <div className="text-3xl font-bold text-accent mb-2">500+</div>
-              <div className="text-primary-foreground/80">Verified Providers</div>
-            </div>
-            <div className="text-center" data-testid="stat-completed-jobs">
-              <div className="text-3xl font-bold text-accent mb-2">15,000+</div>
-              <div className="text-primary-foreground/80">Jobs Completed</div>
-            </div>
-            <div className="text-center" data-testid="stat-average-rating">
-              <div className="text-3xl font-bold text-accent mb-2">4.8/5</div>
-              <div className="text-primary-foreground/80">Average Rating</div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
