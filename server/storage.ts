@@ -1,5 +1,24 @@
-import { ServiceProvider, ServiceCategory, InsertServiceProvider, InsertServiceCategory } from "@shared/schema";
+import { 
+  ServiceProvider, 
+  ServiceCategory, 
+  InsertServiceProvider, 
+  InsertServiceCategory,
+  AdminUser,
+  InsertAdminUser,
+  CustomerEnquiry,
+  InsertCustomerEnquiry,
+  ProviderApplication,
+  InsertProviderApplication,
+  serviceProviders,
+  serviceCategories,
+  adminUsers,
+  customerEnquiries,
+  providerApplications
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, asc, like, and, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
+import bcrypt from "bcrypt";
 
 export interface ProviderFilters {
   serviceType?: string;
@@ -10,215 +29,303 @@ export interface ProviderFilters {
 }
 
 export interface IStorage {
+  // Provider operations
   getProviders(filters?: ProviderFilters): Promise<ServiceProvider[]>;
   getProviderById(id: string): Promise<ServiceProvider | undefined>;
   createProvider(provider: InsertServiceProvider): Promise<ServiceProvider>;
+  updateProvider(id: string, updates: Partial<InsertServiceProvider>): Promise<ServiceProvider>;
+  deleteProvider(id: string): Promise<boolean>;
+  
+  // Service category operations
   getServiceCategories(): Promise<ServiceCategory[]>;
   createServiceCategory(category: InsertServiceCategory): Promise<ServiceCategory>;
+  
+  // Admin operations
+  createAdminUser(admin: InsertAdminUser): Promise<AdminUser>;
+  getAdminByEmail(email: string): Promise<AdminUser | undefined>;
+  updateAdminLastLogin(id: string): Promise<void>;
+  
+  // Customer enquiry operations
+  getEnquiries(filters?: { status?: string; urgency?: string }): Promise<CustomerEnquiry[]>;
+  getEnquiryById(id: string): Promise<CustomerEnquiry | undefined>;
+  createEnquiry(enquiry: InsertCustomerEnquiry): Promise<CustomerEnquiry>;
+  updateEnquiry(id: string, updates: Partial<CustomerEnquiry>): Promise<CustomerEnquiry>;
+  deleteEnquiry(id: string): Promise<boolean>;
+  assignEnquiryToProvider(enquiryId: string, providerId: string, adminNotes?: string): Promise<CustomerEnquiry>;
+  
+  // Provider application operations
+  getProviderApplications(status?: string): Promise<ProviderApplication[]>;
+  getProviderApplicationById(id: string): Promise<ProviderApplication | undefined>;
+  createProviderApplication(application: InsertProviderApplication): Promise<ProviderApplication>;
+  reviewProviderApplication(id: string, status: string, adminId: string, adminNotes?: string): Promise<ProviderApplication>;
+  approveProviderApplication(id: string, adminId: string): Promise<ServiceProvider>;
 }
 
-export class MemStorage implements IStorage {
-  private providers: Map<string, ServiceProvider>;
-  private categories: Map<string, ServiceCategory>;
-
-  constructor() {
-    this.providers = new Map();
-    this.categories = new Map();
-    this.initializeMockData();
-  }
-
-  private initializeMockData() {
-    // Initialize with mock provider data
-    const mockProviders: ServiceProvider[] = [
-      {
-        id: "1",
-        name: "TechSecure Solutions",
-        description: "Specialist in CCTV installations, alarm systems, and security monitoring for residential and commercial properties.",
-        location: "Johannesburg",
-        province: "Gauteng",
-        services: ["CCTV Installation", "Alarm Systems", "Access Control", "24/7 Monitoring"],
-        profileImage: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=200",
-        rating: "4.9",
-        reviewCount: 127,
-        isVerified: true,
-        isPremium: false,
-        startingPrice: 2500,
-        phone: "+27 11 123 4567",
-        email: "info@techsecure.co.za",
-        website: "https://techsecure.co.za",
-        coverageAreas: ["Johannesburg", "Pretoria", "Sandton", "Midrand", "Randburg"],
-        specialties: ["IP Camera Systems", "Wireless Alarms", "Biometric Access", "Remote Monitoring"],
-        yearsExperience: 8,
-        businessHours: {
-          monday: "8:00 AM - 6:00 PM",
-          tuesday: "8:00 AM - 6:00 PM",
-          wednesday: "8:00 AM - 6:00 PM",
-          thursday: "8:00 AM - 6:00 PM",
-          friday: "8:00 AM - 6:00 PM",
-          saturday: "9:00 AM - 2:00 PM",
-          sunday: "Closed"
-        },
-        createdAt: new Date("2023-01-15")
-      },
-      {
-        id: "2",
-        name: "NetWork Pro",
-        description: "Enterprise networking solutions, Wi-Fi optimization, and IT infrastructure for businesses of all sizes.",
-        location: "Cape Town",
-        province: "Western Cape",
-        services: ["Network Infrastructure", "Wi-Fi Solutions", "IT Support", "Server Setup"],
-        profileImage: "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=200",
-        rating: "4.8",
-        reviewCount: 89,
-        isVerified: true,
-        isPremium: true,
-        startingPrice: 3800,
-        phone: "+27 21 987 6543",
-        email: "contact@networkpro.co.za",
-        website: "https://networkpro.co.za",
-        coverageAreas: ["Cape Town", "Stellenbosch", "Paarl", "Somerset West", "Bellville"],
-        specialties: ["Enterprise Networking", "Fiber Optic Installation", "Wireless Networks", "Network Security"],
-        yearsExperience: 12,
-        businessHours: {
-          monday: "7:30 AM - 5:30 PM",
-          tuesday: "7:30 AM - 5:30 PM",
-          wednesday: "7:30 AM - 5:30 PM",
-          thursday: "7:30 AM - 5:30 PM",
-          friday: "7:30 AM - 5:30 PM",
-          saturday: "8:00 AM - 1:00 PM",
-          sunday: "Closed"
-        },
-        createdAt: new Date("2022-08-20")
-      },
-      // Add more mock providers as needed
-    ];
-
-    mockProviders.forEach(provider => {
-      this.providers.set(provider.id, provider);
-    });
-
-    // Initialize service categories
-    const mockCategories: ServiceCategory[] = [
-      {
-        id: "1",
-        name: "CCTV Installations & Repairs",
-        description: "Professional security camera installation, maintenance, and monitoring systems",
-        icon: "video",
-        slug: "cctv-installations-repairs",
-        providerCount: 120
-      },
-      {
-        id: "2",
-        name: "Alarm Systems",
-        description: "Advanced alarm installations, monitoring, and emergency response systems",
-        icon: "shield",
-        slug: "alarm-systems",
-        providerCount: 95
-      },
-      // Add more categories as needed
-    ];
-
-    mockCategories.forEach(category => {
-      this.categories.set(category.id, category);
-    });
-  }
-
+export class DatabaseStorage implements IStorage {
+  // Provider operations
   async getProviders(filters?: ProviderFilters): Promise<ServiceProvider[]> {
-    let providers = Array.from(this.providers.values());
-
+    let query = db.select().from(serviceProviders);
+    
     if (filters) {
-      if (filters.serviceType) {
-        providers = providers.filter(provider =>
-          provider.services.some(service =>
-            service.toLowerCase().includes(filters.serviceType!.toLowerCase())
+      const conditions = [];
+      
+      if (filters.serviceType && filters.serviceType !== "all") {
+        // Use JSON operations to search in services array
+        conditions.push(like(serviceProviders.services, `%${filters.serviceType}%`));
+      }
+
+      if (filters.location && filters.location !== "all") {
+        conditions.push(
+          or(
+            like(serviceProviders.location, `%${filters.location}%`),
+            like(serviceProviders.province, `%${filters.location}%`)
           )
         );
       }
 
-      if (filters.location) {
-        providers = providers.filter(provider =>
-          provider.location.toLowerCase().includes(filters.location!.toLowerCase()) ||
-          provider.province.toLowerCase().includes(filters.location!.toLowerCase())
-        );
-      }
-
-      if (filters.rating) {
-        providers = providers.filter(provider =>
-          parseFloat(provider.rating) >= filters.rating!
-        );
+      if (filters.rating && filters.rating !== "all") {
+        const minRating = parseInt(filters.rating);
+        conditions.push(like(serviceProviders.rating, `${minRating}%`));
       }
 
       if (filters.verification === "verified") {
-        providers = providers.filter(provider => provider.isVerified);
+        conditions.push(eq(serviceProviders.isVerified, true));
       }
 
       if (filters.verification === "premium") {
-        providers = providers.filter(provider => provider.isPremium);
+        conditions.push(eq(serviceProviders.isPremium, true));
       }
 
       if (filters.search) {
-        const searchTerm = filters.search.toLowerCase();
-        providers = providers.filter(provider =>
-          provider.name.toLowerCase().includes(searchTerm) ||
-          provider.description.toLowerCase().includes(searchTerm) ||
-          provider.location.toLowerCase().includes(searchTerm) ||
-          provider.services.some(service => service.toLowerCase().includes(searchTerm))
+        const searchTerm = `%${filters.search.toLowerCase()}%`;
+        conditions.push(
+          or(
+            like(serviceProviders.name, searchTerm),
+            like(serviceProviders.description, searchTerm),
+            like(serviceProviders.location, searchTerm)
+          )
         );
+      }
+
+      if (conditions.length > 0) {
+        query = query.where(and(...conditions));
       }
     }
 
-    return providers;
+    return await query.orderBy(desc(serviceProviders.createdAt));
   }
 
   async getProviderById(id: string): Promise<ServiceProvider | undefined> {
-    return this.providers.get(id);
-  }
-
-  async createProvider(providerData: InsertServiceProvider): Promise<ServiceProvider> {
-    const id = randomUUID();
-    const provider: ServiceProvider = {
-      id,
-      name: providerData.name,
-      description: providerData.description,
-      location: providerData.location,
-      province: providerData.province,
-      services: providerData.services as string[],
-      profileImage: providerData.profileImage || null,
-      rating: "0.0",
-      reviewCount: 0,
-      isVerified: providerData.isVerified || false,
-      isPremium: providerData.isPremium || false,
-      startingPrice: providerData.startingPrice,
-      phone: providerData.phone,
-      email: providerData.email,
-      website: providerData.website || null,
-      coverageAreas: providerData.coverageAreas as string[],
-      specialties: providerData.specialties as string[],
-      yearsExperience: providerData.yearsExperience,
-      businessHours: providerData.businessHours,
-      createdAt: new Date(),
-    };
-    this.providers.set(id, provider);
+    const [provider] = await db.select().from(serviceProviders).where(eq(serviceProviders.id, id));
     return provider;
   }
 
+  async createProvider(providerData: InsertServiceProvider): Promise<ServiceProvider> {
+    const [provider] = await db
+      .insert(serviceProviders)
+      .values({
+        ...providerData,
+        rating: "0.0",
+        reviewCount: 0,
+      })
+      .returning();
+    return provider;
+  }
+
+  async updateProvider(id: string, updates: Partial<InsertServiceProvider>): Promise<ServiceProvider> {
+    const [provider] = await db
+      .update(serviceProviders)
+      .set(updates)
+      .where(eq(serviceProviders.id, id))
+      .returning();
+    return provider;
+  }
+
+  async deleteProvider(id: string): Promise<boolean> {
+    const result = await db.delete(serviceProviders).where(eq(serviceProviders.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Service category operations
   async getServiceCategories(): Promise<ServiceCategory[]> {
-    return Array.from(this.categories.values());
+    return await db.select().from(serviceCategories).orderBy(asc(serviceCategories.name));
   }
 
   async createServiceCategory(categoryData: InsertServiceCategory): Promise<ServiceCategory> {
-    const id = randomUUID();
-    const category: ServiceCategory = {
-      id,
-      name: categoryData.name,
-      description: categoryData.description,
-      icon: categoryData.icon,
-      slug: categoryData.slug,
-      providerCount: categoryData.providerCount || 0,
-    };
-    this.categories.set(id, category);
+    const [category] = await db
+      .insert(serviceCategories)
+      .values(categoryData)
+      .returning();
     return category;
+  }
+
+  // Admin operations
+  async createAdminUser(adminData: InsertAdminUser): Promise<AdminUser> {
+    const hashedPassword = await bcrypt.hash(adminData.password, 10);
+    const [admin] = await db
+      .insert(adminUsers)
+      .values({
+        ...adminData,
+        password: hashedPassword,
+      })
+      .returning();
+    return admin;
+  }
+
+  async getAdminByEmail(email: string): Promise<AdminUser | undefined> {
+    const [admin] = await db.select().from(adminUsers).where(eq(adminUsers.email, email));
+    return admin;
+  }
+
+  async updateAdminLastLogin(id: string): Promise<void> {
+    await db
+      .update(adminUsers)
+      .set({ lastLogin: new Date() })
+      .where(eq(adminUsers.id, id));
+  }
+
+  // Customer enquiry operations
+  async getEnquiries(filters?: { status?: string; urgency?: string }): Promise<CustomerEnquiry[]> {
+    let query = db.select().from(customerEnquiries);
+    
+    if (filters) {
+      const conditions = [];
+      
+      if (filters.status) {
+        conditions.push(eq(customerEnquiries.status, filters.status));
+      }
+      
+      if (filters.urgency) {
+        conditions.push(eq(customerEnquiries.urgency, filters.urgency));
+      }
+      
+      if (conditions.length > 0) {
+        query = query.where(and(...conditions));
+      }
+    }
+
+    return await query.orderBy(desc(customerEnquiries.createdAt));
+  }
+
+  async getEnquiryById(id: string): Promise<CustomerEnquiry | undefined> {
+    const [enquiry] = await db.select().from(customerEnquiries).where(eq(customerEnquiries.id, id));
+    return enquiry;
+  }
+
+  async createEnquiry(enquiryData: InsertCustomerEnquiry): Promise<CustomerEnquiry> {
+    const [enquiry] = await db
+      .insert(customerEnquiries)
+      .values(enquiryData)
+      .returning();
+    return enquiry;
+  }
+
+  async updateEnquiry(id: string, updates: Partial<CustomerEnquiry>): Promise<CustomerEnquiry> {
+    const [enquiry] = await db
+      .update(customerEnquiries)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(customerEnquiries.id, id))
+      .returning();
+    return enquiry;
+  }
+
+  async deleteEnquiry(id: string): Promise<boolean> {
+    const result = await db.delete(customerEnquiries).where(eq(customerEnquiries.id, id));
+    return result.rowCount > 0;
+  }
+
+  async assignEnquiryToProvider(enquiryId: string, providerId: string, adminNotes?: string): Promise<CustomerEnquiry> {
+    const [enquiry] = await db
+      .update(customerEnquiries)
+      .set({
+        assignedProviderId: providerId,
+        status: "assigned",
+        adminNotes,
+        updatedAt: new Date(),
+      })
+      .where(eq(customerEnquiries.id, enquiryId))
+      .returning();
+    return enquiry;
+  }
+
+  // Provider application operations
+  async getProviderApplications(status?: string): Promise<ProviderApplication[]> {
+    let query = db.select().from(providerApplications);
+    
+    if (status) {
+      query = query.where(eq(providerApplications.status, status));
+    }
+
+    return await query.orderBy(desc(providerApplications.createdAt));
+  }
+
+  async getProviderApplicationById(id: string): Promise<ProviderApplication | undefined> {
+    const [application] = await db.select().from(providerApplications).where(eq(providerApplications.id, id));
+    return application;
+  }
+
+  async createProviderApplication(applicationData: InsertProviderApplication): Promise<ProviderApplication> {
+    const [application] = await db
+      .insert(providerApplications)
+      .values(applicationData)
+      .returning();
+    return application;
+  }
+
+  async reviewProviderApplication(id: string, status: string, adminId: string, adminNotes?: string): Promise<ProviderApplication> {
+    const [application] = await db
+      .update(providerApplications)
+      .set({
+        status,
+        adminNotes,
+        reviewedBy: adminId,
+        reviewedAt: new Date(),
+      })
+      .where(eq(providerApplications.id, id))
+      .returning();
+    return application;
+  }
+
+  async approveProviderApplication(id: string, adminId: string): Promise<ServiceProvider> {
+    // Get the application
+    const application = await this.getProviderApplicationById(id);
+    if (!application) {
+      throw new Error("Application not found");
+    }
+
+    // Create the service provider
+    const provider = await this.createProvider({
+      name: application.businessName,
+      description: `Professional ${application.services.join(", ")} services with ${application.yearsExperience} years of experience.`,
+      location: application.location,
+      province: application.province,
+      services: application.services,
+      profileImage: null,
+      isVerified: true,
+      isPremium: false,
+      startingPrice: 1500, // Default starting price
+      phone: application.phone,
+      email: application.email,
+      website: application.website || null,
+      coverageAreas: [application.location],
+      specialties: application.services,
+      yearsExperience: application.yearsExperience,
+      businessHours: {
+        monday: "8:00 AM - 5:00 PM",
+        tuesday: "8:00 AM - 5:00 PM",
+        wednesday: "8:00 AM - 5:00 PM",
+        thursday: "8:00 AM - 5:00 PM",
+        friday: "8:00 AM - 5:00 PM",
+        saturday: "9:00 AM - 1:00 PM",
+        sunday: "Closed"
+      },
+    });
+
+    // Update application status
+    await this.reviewProviderApplication(id, "approved", adminId, "Application approved and provider created");
+
+    return provider;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

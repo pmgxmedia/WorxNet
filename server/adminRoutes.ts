@@ -1,0 +1,347 @@
+import type { Express } from "express";
+import { storage } from "./storage";
+import { AdminAuthService, requireAdminAuth, requireSuperAdmin, AuthenticatedRequest } from "./adminAuth";
+import { z } from "zod";
+import { 
+  insertAdminUserSchema, 
+  insertCustomerEnquirySchema, 
+  insertProviderApplicationSchema,
+  insertServiceProviderSchema 
+} from "@shared/schema";
+
+export function registerAdminRoutes(app: Express) {
+  // Admin Authentication Routes
+  app.post("/api/admin/login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" });
+      }
+
+      const result = await AdminAuthService.loginAdmin(email, password);
+      if (!result) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error("Admin login error:", error);
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  app.post("/api/admin/create", requireAdminAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      const adminData = insertAdminUserSchema.parse(req.body);
+      const newAdmin = await storage.createAdminUser(adminData);
+      
+      // Remove password from response
+      const { password: _, ...adminWithoutPassword } = newAdmin;
+      res.status(201).json(adminWithoutPassword);
+    } catch (error) {
+      console.error("Create admin error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create admin user" });
+    }
+  });
+
+  // Provider Management Routes
+  app.get("/api/admin/providers", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { serviceType, location, rating, verification, search } = req.query;
+      
+      const providers = await storage.getProviders({
+        serviceType: serviceType as string,
+        location: location as string,
+        rating: rating ? parseInt(rating as string) : undefined,
+        verification: verification as string,
+        search: search as string,
+      });
+      
+      res.json(providers);
+    } catch (error) {
+      console.error("Get providers error:", error);
+      res.status(500).json({ message: "Failed to fetch providers" });
+    }
+  });
+
+  app.get("/api/admin/providers/:id", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const provider = await storage.getProviderById(id);
+      
+      if (!provider) {
+        return res.status(404).json({ message: "Provider not found" });
+      }
+      
+      res.json(provider);
+    } catch (error) {
+      console.error("Get provider error:", error);
+      res.status(500).json({ message: "Failed to fetch provider" });
+    }
+  });
+
+  app.post("/api/admin/providers", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const providerData = insertServiceProviderSchema.parse(req.body);
+      const newProvider = await storage.createProvider(providerData);
+      res.status(201).json(newProvider);
+    } catch (error) {
+      console.error("Create provider error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create provider" });
+    }
+  });
+
+  app.put("/api/admin/providers/:id", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const updatedProvider = await storage.updateProvider(id, updates);
+      res.json(updatedProvider);
+    } catch (error) {
+      console.error("Update provider error:", error);
+      res.status(500).json({ message: "Failed to update provider" });
+    }
+  });
+
+  app.delete("/api/admin/providers/:id", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteProvider(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Provider not found" });
+      }
+      
+      res.json({ message: "Provider deleted successfully" });
+    } catch (error) {
+      console.error("Delete provider error:", error);
+      res.status(500).json({ message: "Failed to delete provider" });
+    }
+  });
+
+  app.put("/api/admin/providers/:id/verify", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const { isVerified, isPremium } = req.body;
+      
+      const updatedProvider = await storage.updateProvider(id, { 
+        isVerified: isVerified ?? true,
+        isPremium: isPremium ?? false
+      });
+      
+      res.json(updatedProvider);
+    } catch (error) {
+      console.error("Verify provider error:", error);
+      res.status(500).json({ message: "Failed to update provider verification" });
+    }
+  });
+
+  // Customer Enquiry Management Routes
+  app.get("/api/admin/enquiries", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { status, urgency } = req.query;
+      
+      const enquiries = await storage.getEnquiries({
+        status: status as string,
+        urgency: urgency as string,
+      });
+      
+      res.json(enquiries);
+    } catch (error) {
+      console.error("Get enquiries error:", error);
+      res.status(500).json({ message: "Failed to fetch enquiries" });
+    }
+  });
+
+  app.get("/api/admin/enquiries/:id", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const enquiry = await storage.getEnquiryById(id);
+      
+      if (!enquiry) {
+        return res.status(404).json({ message: "Enquiry not found" });
+      }
+      
+      res.json(enquiry);
+    } catch (error) {
+      console.error("Get enquiry error:", error);
+      res.status(500).json({ message: "Failed to fetch enquiry" });
+    }
+  });
+
+  app.put("/api/admin/enquiries/:id", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const updatedEnquiry = await storage.updateEnquiry(id, updates);
+      res.json(updatedEnquiry);
+    } catch (error) {
+      console.error("Update enquiry error:", error);
+      res.status(500).json({ message: "Failed to update enquiry" });
+    }
+  });
+
+  app.post("/api/admin/enquiries/:id/assign", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const { providerId, adminNotes } = req.body;
+      
+      if (!providerId) {
+        return res.status(400).json({ message: "Provider ID is required" });
+      }
+      
+      const updatedEnquiry = await storage.assignEnquiryToProvider(id, providerId, adminNotes);
+      res.json(updatedEnquiry);
+    } catch (error) {
+      console.error("Assign enquiry error:", error);
+      res.status(500).json({ message: "Failed to assign enquiry" });
+    }
+  });
+
+  app.delete("/api/admin/enquiries/:id", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteEnquiry(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Enquiry not found" });
+      }
+      
+      res.json({ message: "Enquiry deleted successfully" });
+    } catch (error) {
+      console.error("Delete enquiry error:", error);
+      res.status(500).json({ message: "Failed to delete enquiry" });
+    }
+  });
+
+  // Provider Application Management Routes
+  app.get("/api/admin/applications", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { status } = req.query;
+      const applications = await storage.getProviderApplications(status as string);
+      res.json(applications);
+    } catch (error) {
+      console.error("Get applications error:", error);
+      res.status(500).json({ message: "Failed to fetch applications" });
+    }
+  });
+
+  app.get("/api/admin/applications/:id", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const application = await storage.getProviderApplicationById(id);
+      
+      if (!application) {
+        return res.status(404).json({ message: "Application not found" });
+      }
+      
+      res.json(application);
+    } catch (error) {
+      console.error("Get application error:", error);
+      res.status(500).json({ message: "Failed to fetch application" });
+    }
+  });
+
+  app.put("/api/admin/applications/:id/review", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const { status, adminNotes } = req.body;
+      
+      if (!status || !["approved", "rejected", "pending"].includes(status)) {
+        return res.status(400).json({ message: "Valid status is required (approved, rejected, pending)" });
+      }
+      
+      const updatedApplication = await storage.reviewProviderApplication(
+        id, 
+        status, 
+        req.admin!.id, 
+        adminNotes
+      );
+      
+      res.json(updatedApplication);
+    } catch (error) {
+      console.error("Review application error:", error);
+      res.status(500).json({ message: "Failed to review application" });
+    }
+  });
+
+  app.post("/api/admin/applications/:id/approve", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      
+      const newProvider = await storage.approveProviderApplication(id, req.admin!.id);
+      res.status(201).json(newProvider);
+    } catch (error) {
+      console.error("Approve application error:", error);
+      res.status(500).json({ message: "Failed to approve application" });
+    }
+  });
+
+  // Public enquiry submission (for customers)
+  app.post("/api/enquiries", async (req, res) => {
+    try {
+      const enquiryData = insertCustomerEnquirySchema.parse(req.body);
+      const newEnquiry = await storage.createEnquiry(enquiryData);
+      res.status(201).json(newEnquiry);
+    } catch (error) {
+      console.error("Create enquiry error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to submit enquiry" });
+    }
+  });
+
+  // Public provider application submission
+  app.post("/api/provider-applications", async (req, res) => {
+    try {
+      const applicationData = insertProviderApplicationSchema.parse(req.body);
+      const newApplication = await storage.createProviderApplication(applicationData);
+      res.status(201).json(newApplication);
+    } catch (error) {
+      console.error("Create application error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to submit application" });
+    }
+  });
+
+  // Admin Dashboard Statistics
+  app.get("/api/admin/stats", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const [providers, enquiries, applications] = await Promise.all([
+        storage.getProviders(),
+        storage.getEnquiries(),
+        storage.getProviderApplications()
+      ]);
+
+      const stats = {
+        totalProviders: providers.length,
+        verifiedProviders: providers.filter(p => p.isVerified).length,
+        premiumProviders: providers.filter(p => p.isPremium).length,
+        totalEnquiries: enquiries.length,
+        newEnquiries: enquiries.filter(e => e.status === 'new').length,
+        assignedEnquiries: enquiries.filter(e => e.status === 'assigned').length,
+        totalApplications: applications.length,
+        pendingApplications: applications.filter(a => a.status === 'pending').length,
+        approvedApplications: applications.filter(a => a.status === 'approved').length,
+        rejectedApplications: applications.filter(a => a.status === 'rejected').length,
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Get stats error:", error);
+      res.status(500).json({ message: "Failed to fetch statistics" });
+    }
+  });
+}

@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, decimal, jsonb, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, decimal, jsonb, boolean, timestamp, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { relations } from "drizzle-orm";
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -80,6 +81,123 @@ export const insertServiceCategorySchema = createInsertSchema(serviceCategories)
   id: true,
 });
 
+// Session storage table for express-session
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// Admin users table
+export const adminUsers = pgTable("admin_users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull().unique(),
+  password: text("password").notNull(), // hashed password
+  name: text("name").notNull(),
+  role: text("role").notNull().default("admin"), // admin, super_admin
+  isActive: boolean("is_active").notNull().default(true),
+  lastLogin: timestamp("last_login"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Customer enquiries table
+export const customerEnquiries = pgTable("customer_enquiries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  customerName: text("customer_name").notNull(),
+  customerEmail: text("customer_email").notNull(),
+  customerPhone: text("customer_phone"),
+  serviceType: text("service_type").notNull(),
+  location: text("location").notNull(),
+  description: text("description").notNull(),
+  budget: text("budget"),
+  urgency: text("urgency").notNull().default("medium"), // low, medium, high, urgent
+  status: text("status").notNull().default("new"), // new, assigned, in_progress, completed, cancelled
+  assignedProviderId: varchar("assigned_provider_id").references(() => serviceProviders.id),
+  adminNotes: text("admin_notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Provider applications table (for new providers wanting to join)
+export const providerApplications = pgTable("provider_applications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessName: text("business_name").notNull(),
+  contactName: text("contact_name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  location: text("location").notNull(),
+  province: text("province").notNull(),
+  services: jsonb("services").notNull().$type<string[]>(),
+  yearsExperience: integer("years_experience").notNull(),
+  businessLicense: text("business_license"),
+  insurance: text("insurance"),
+  previousWork: text("previous_work"),
+  website: text("website"),
+  status: text("status").notNull().default("pending"), // pending, approved, rejected
+  adminNotes: text("admin_notes"),
+  reviewedBy: varchar("reviewed_by").references(() => adminUsers.id),
+  reviewedAt: timestamp("reviewed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Relations
+export const customerEnquiriesRelations = relations(customerEnquiries, ({ one }) => ({
+  assignedProvider: one(serviceProviders, {
+    fields: [customerEnquiries.assignedProviderId],
+    references: [serviceProviders.id],
+  }),
+}));
+
+export const providerApplicationsRelations = relations(providerApplications, ({ one }) => ({
+  reviewedByAdmin: one(adminUsers, {
+    fields: [providerApplications.reviewedBy],
+    references: [adminUsers.id],
+  }),
+}));
+
+export const serviceProvidersRelations = relations(serviceProviders, ({ many }) => ({
+  reviews: many(reviews),
+  enquiries: many(customerEnquiries),
+}));
+
+export const reviewsRelations = relations(reviews, ({ one }) => ({
+  provider: one(serviceProviders, {
+    fields: [reviews.providerId],
+    references: [serviceProviders.id],
+  }),
+}));
+
+// Insert schemas
+export const insertAdminUserSchema = createInsertSchema(adminUsers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastLogin: true,
+});
+
+export const insertCustomerEnquirySchema = createInsertSchema(customerEnquiries).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  status: true,
+  adminNotes: true,
+  assignedProviderId: true,
+});
+
+export const insertProviderApplicationSchema = createInsertSchema(providerApplications).omit({
+  id: true,
+  createdAt: true,
+  status: true,
+  adminNotes: true,
+  reviewedBy: true,
+  reviewedAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertServiceProvider = z.infer<typeof insertServiceProviderSchema>;
@@ -88,3 +206,9 @@ export type InsertReview = z.infer<typeof insertReviewSchema>;
 export type Review = typeof reviews.$inferSelect;
 export type InsertServiceCategory = z.infer<typeof insertServiceCategorySchema>;
 export type ServiceCategory = typeof serviceCategories.$inferSelect;
+export type InsertAdminUser = z.infer<typeof insertAdminUserSchema>;
+export type AdminUser = typeof adminUsers.$inferSelect;
+export type InsertCustomerEnquiry = z.infer<typeof insertCustomerEnquirySchema>;
+export type CustomerEnquiry = typeof customerEnquiries.$inferSelect;
+export type InsertProviderApplication = z.infer<typeof insertProviderApplicationSchema>;
+export type ProviderApplication = typeof providerApplications.$inferSelect;
