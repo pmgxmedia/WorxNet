@@ -26,7 +26,7 @@ export default function HeroSection() {
     <section className="hero-gradient text-primary-foreground py-20 px-4">
       <div className="max-w-7xl mx-auto text-center">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
+          <h1 className="text-4xl md:text-6xl font-bold leading-tight mt-[8px] mb-[8px]">
             Find <span className="text-accent">Verified</span> Technical Experts You Can Trust
           </h1>
           <p className="text-xl md:text-2xl mb-8 text-primary-foreground/90 leading-relaxed">
