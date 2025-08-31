@@ -991,33 +991,30 @@ export default function Admin() {
                 e.preventDefault();
                 const formData = new FormData(e.target as HTMLFormElement);
                 const data = {
-                  businessName: formData.get('businessName'),
-                  contactName: formData.get('contactName'),
-                  email: formData.get('email'),
-                  phone: formData.get('phone'),
-                  website: formData.get('website'),
+                  name: formData.get('businessName'),
                   description: formData.get('description'),
-                  services: formData.get('services')?.toString().split(',') || [],
-                  yearsExperience: parseInt(formData.get('yearsExperience') as string) || 0,
                   location: formData.get('location'),
                   province: formData.get('province'),
-                  coverageAreas: formData.get('coverageAreas')?.toString().split(',') || [],
+                  services: formData.get('services')?.toString().split(',').map(s => s.trim()) || [],
+                  profileImage: null,
                   isVerified: formData.get('isVerified') === 'on',
                   isPremium: formData.get('isPremium') === 'on',
-                  rating: parseFloat(formData.get('rating') as string) || 0,
-                  completedJobs: parseInt(formData.get('completedJobs') as string) || 0,
-                  responseTime: formData.get('responseTime'),
-                  portfolio: [],
-                  specializations: formData.get('specializations')?.toString().split(',') || [],
-                  certifications: formData.get('certifications')?.toString().split(',') || [],
-                  insurance: formData.get('insurance'),
-                  businessLicense: formData.get('businessLicense'),
-                  emergencyService: formData.get('emergencyService') === 'on',
-                  pricing: formData.get('pricing'),
-                  availableHours: formData.get('availableHours'),
-                  languagesSpoken: formData.get('languagesSpoken')?.toString().split(',') || [],
-                  teamSize: parseInt(formData.get('teamSize') as string) || 1,
-                  establishedYear: parseInt(formData.get('establishedYear') as string) || new Date().getFullYear()
+                  startingPrice: parseInt(formData.get('startingPrice') as string) || 1500,
+                  phone: formData.get('phone'),
+                  email: formData.get('email'),
+                  website: formData.get('website') || null,
+                  coverageAreas: formData.get('coverageAreas')?.toString().split(',').map(s => s.trim()) || [formData.get('location')],
+                  specialties: formData.get('services')?.toString().split(',').map(s => s.trim()) || [],
+                  yearsExperience: parseInt(formData.get('yearsExperience') as string) || 0,
+                  businessHours: {
+                    monday: "8:00 AM - 5:00 PM",
+                    tuesday: "8:00 AM - 5:00 PM", 
+                    wednesday: "8:00 AM - 5:00 PM",
+                    thursday: "8:00 AM - 5:00 PM",
+                    friday: "8:00 AM - 5:00 PM",
+                    saturday: "9:00 AM - 1:00 PM",
+                    sunday: "Closed"
+                  }
                 };
                 createProviderMutation.mutate(data);
               }} className="space-y-4">
@@ -1098,8 +1095,8 @@ export default function Admin() {
                     <Input name="businessLicense" data-testid="provider-license-input" />
                   </div>
                   <div>
-                    <Label htmlFor="pricing">Pricing</Label>
-                    <Input name="pricing" placeholder="From R500/hour" data-testid="provider-pricing-input" />
+                    <Label htmlFor="startingPrice">Starting Price (R) *</Label>
+                    <Input name="startingPrice" type="number" min="0" defaultValue="1500" required data-testid="provider-starting-price-input" />
                   </div>
                   <div>
                     <Label htmlFor="establishedYear">Established Year</Label>
