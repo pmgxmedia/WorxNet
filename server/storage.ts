@@ -33,6 +33,7 @@ export interface IStorage {
   // Provider operations
   getProviders(filters?: ProviderFilters): Promise<ServiceProvider[]>;
   getProviderById(id: string): Promise<ServiceProvider | undefined>;
+  getProviderByEmail(email: string): Promise<ServiceProvider | undefined>;
   createProvider(provider: InsertServiceProvider): Promise<ServiceProvider>;
   updateProvider(id: string, updates: Partial<InsertServiceProvider>): Promise<ServiceProvider>;
   deleteProvider(id: string): Promise<boolean>;
@@ -53,6 +54,10 @@ export interface IStorage {
   updateEnquiry(id: string, updates: Partial<CustomerEnquiry>): Promise<CustomerEnquiry>;
   deleteEnquiry(id: string): Promise<boolean>;
   assignEnquiryToProvider(enquiryId: string, providerId: string, adminNotes?: string): Promise<CustomerEnquiry>;
+  
+  // Provider enquiry operations
+  getProviderEnquiries(providerId: string): Promise<CustomerEnquiry[]>;
+  updateProviderEnquiryResponse(enquiryId: string, providerId: string, response: string, notes?: string, status?: string): Promise<CustomerEnquiry>;
   
   // Provider application operations
   getProviderApplications(status?: string): Promise<ProviderApplication[]>;
@@ -124,6 +129,11 @@ export class DatabaseStorage implements IStorage {
 
   async getProviderById(id: string): Promise<ServiceProvider | undefined> {
     const [provider] = await db.select().from(serviceProviders).where(eq(serviceProviders.id, id));
+    return provider;
+  }
+
+  async getProviderByEmail(email: string): Promise<ServiceProvider | undefined> {
+    const [provider] = await db.select().from(serviceProviders).where(eq(serviceProviders.email, email));
     return provider;
   }
 
@@ -247,6 +257,41 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date(),
       })
       .where(eq(customerEnquiries.id, enquiryId))
+      .returning();
+    return enquiry;
+  }
+
+  // Provider enquiry operations
+  async getProviderEnquiries(providerId: string): Promise<CustomerEnquiry[]> {
+    return await db
+      .select()
+      .from(customerEnquiries)
+      .where(eq(customerEnquiries.assignedProviderId, providerId))
+      .orderBy(desc(customerEnquiries.createdAt));
+  }
+
+  async updateProviderEnquiryResponse(
+    enquiryId: string, 
+    providerId: string, 
+    response: string, 
+    notes?: string, 
+    status?: string
+  ): Promise<CustomerEnquiry> {
+    const [enquiry] = await db
+      .update(customerEnquiries)
+      .set({
+        providerResponse: response,
+        providerNotes: notes,
+        status: status || "in_progress",
+        respondedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(customerEnquiries.id, enquiryId),
+          eq(customerEnquiries.assignedProviderId, providerId)
+        )
+      )
       .returning();
     return enquiry;
   }

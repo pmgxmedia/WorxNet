@@ -8,10 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
+import type { ServiceProvider, CustomerEnquiry } from "@shared/schema";
 import { 
   User, 
   Bell, 
@@ -24,46 +26,39 @@ import {
   Clock,
   CheckCircle,
   XCircle,
-  AlertCircle
+  AlertCircle,
+  MessageSquare,
+  Eye,
+  X
 } from "lucide-react";
 
-interface DashboardProvider {
-  id: string;
-  businessName: string;
-  contactName: string;
+interface ProviderLoginData {
   email: string;
-  phone: string;
-  location: string;
-  services: string[];
-  isVerified: boolean;
-  isPremium: boolean;
-  rating: number;
-  status: string;
+  password: string;
 }
 
-interface Enquiry {
-  id: string;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  serviceType: string;
-  location: string;
-  urgency: string;
-  description: string;
-  status: string;
-  createdAt: string;
+interface EnquiryResponse {
+  providerResponse: string;
+  providerNotes?: string;
+  status: "in_progress" | "completed" | "cancelled";
 }
 
 export default function Dashboard() {
   const { toast } = useToast();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [loginData, setLoginData] = useState({ email: "", password: "" });
+  const [loginData, setLoginData] = useState<ProviderLoginData>({ email: "", password: "" });
+  const [selectedEnquiry, setSelectedEnquiry] = useState<CustomerEnquiry | null>(null);
+  const [responseForm, setResponseForm] = useState<EnquiryResponse>({
+    providerResponse: "",
+    providerNotes: "",
+    status: "in_progress"
+  });
 
   useEffect(() => {
     document.title = "Provider Dashboard - WorxNet";
   }, []);
 
-  // Mock login check - in real implementation, this would check actual auth
+  // Check authentication status
   const checkAuth = () => {
     const token = localStorage.getItem("providerToken");
     return !!token;
@@ -73,74 +68,113 @@ export default function Dashboard() {
     setIsLoggedIn(checkAuth());
   }, []);
 
-  const handleLogin = () => {
-    // Mock login - in real implementation, this would call the auth API
-    if (loginData.email && loginData.password) {
-      localStorage.setItem("providerToken", "mock-token");
+  // Provider profile query
+  const { data: provider, isLoading: profileLoading } = useQuery<ServiceProvider>({
+    queryKey: ["/api/provider/me"],
+    enabled: isLoggedIn,
+    retry: false,
+  });
+
+  // Provider enquiries query
+  const { data: enquiries, isLoading: enquiriesLoading, refetch: refetchEnquiries } = useQuery<CustomerEnquiry[]>({
+    queryKey: ["/api/provider/enquiries"],
+    enabled: isLoggedIn,
+  });
+
+  // Login mutation
+  const loginMutation = useMutation({
+    mutationFn: async (data: ProviderLoginData) => {
+      const response = await fetch("/api/provider/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Login failed" }));
+        throw new Error(errorData.message || "Login failed");
+      }
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      localStorage.setItem("providerToken", data.token);
       setIsLoggedIn(true);
       toast({
         title: "Login Successful",
         description: "Welcome to your provider dashboard",
       });
-    } else {
+      queryClient.invalidateQueries({ queryKey: ["/api/provider"] });
+    },
+    onError: (error) => {
       toast({
         title: "Login Failed",
-        description: "Please enter both email and password",
+        description: error.message,
         variant: "destructive",
       });
-    }
+    },
+  });
+
+  // Response mutation
+  const responseMutation = useMutation({
+    mutationFn: async ({ enquiryId, response }: { enquiryId: string; response: EnquiryResponse }) => {
+      const token = localStorage.getItem("providerToken");
+      const res = await fetch(`/api/provider/enquiries/${enquiryId}/response`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify(response),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to submit response");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Response Submitted",
+        description: "Your response has been sent to the customer",
+      });
+      setSelectedEnquiry(null);
+      setResponseForm({ providerResponse: "", providerNotes: "", status: "in_progress" });
+      refetchEnquiries();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to submit response. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    loginMutation.mutate(loginData);
   };
 
   const handleLogout = () => {
     localStorage.removeItem("providerToken");
     setIsLoggedIn(false);
+    queryClient.clear();
     toast({
       title: "Logged Out",
       description: "You have been successfully logged out",
     });
   };
 
-  // Mock data for demonstration
-  const mockProvider: DashboardProvider = {
-    id: "1",
-    businessName: "SecureTech Solutions",
-    contactName: "John Smith",
-    email: "john@securetech.co.za",
-    phone: "+27 11 123 4567",
-    location: "Johannesburg, Gauteng",
-    services: ["CCTV Installation", "Alarm Systems", "Access Control"],
-    isVerified: true,
-    isPremium: true,
-    rating: 4.8,
-    status: "active"
+  const handleSubmitResponse = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedEnquiry) {
+      responseMutation.mutate({
+        enquiryId: selectedEnquiry.id,
+        response: responseForm
+      });
+    }
   };
 
-  const mockEnquiries: Enquiry[] = [
-    {
-      id: "1",
-      customerName: "Sarah Johnson",
-      customerEmail: "sarah@email.com",
-      customerPhone: "+27 82 123 4567",
-      serviceType: "CCTV Installation",
-      location: "Sandton, Johannesburg",
-      urgency: "high",
-      description: "Need 8-camera CCTV system for retail store",
-      status: "new",
-      createdAt: "2025-08-31T10:30:00Z"
-    },
-    {
-      id: "2", 
-      customerName: "Mike Williams",
-      customerEmail: "mike@company.co.za",
-      customerPhone: "+27 83 456 7890",
-      serviceType: "Alarm Systems",
-      location: "Cape Town, Western Cape",
-      urgency: "medium",
-      description: "Upgrade existing alarm system with smart features",
-      status: "assigned",
-      createdAt: "2025-08-30T14:15:00Z"
-    }
-  ];
 
   if (!isLoggedIn) {
     return (
@@ -155,7 +189,7 @@ export default function Dashboard() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <Label htmlFor="email">Email</Label>
                   <Input
@@ -164,6 +198,7 @@ export default function Dashboard() {
                     placeholder="your@email.com"
                     value={loginData.email}
                     onChange={(e) => setLoginData({...loginData, email: e.target.value})}
+                    required
                     data-testid="login-email-input"
                   />
                 </div>
@@ -175,20 +210,22 @@ export default function Dashboard() {
                     placeholder="Enter your password"
                     value={loginData.password}
                     onChange={(e) => setLoginData({...loginData, password: e.target.value})}
+                    required
                     data-testid="login-password-input"
                   />
                 </div>
                 <Button 
-                  onClick={handleLogin} 
+                  type="submit"
                   className="w-full"
+                  disabled={loginMutation.isPending}
                   data-testid="login-submit-button"
                 >
-                  Login to Dashboard
+                  {loginMutation.isPending ? "Logging in..." : "Login to Dashboard"}
                 </Button>
                 <div className="text-center text-sm text-muted-foreground">
                   Don't have an account? <a href="/join" className="text-primary hover:underline">Apply to join</a>
                 </div>
-              </div>
+              </form>
             </CardContent>
           </Card>
         </div>
@@ -247,7 +284,7 @@ export default function Dashboard() {
                   <Bell className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{mockEnquiries.filter(e => e.status === 'new').length}</div>
+                  <div className="text-2xl font-bold">{enquiries?.filter(e => e.status === 'new' || e.status === 'assigned').length || 0}</div>
                   <p className="text-xs text-muted-foreground">
                     +2 from last week
                   </p>
@@ -260,9 +297,9 @@ export default function Dashboard() {
                   <Star className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{mockProvider.rating}/5</div>
+                  <div className="text-2xl font-bold">{provider?.rating || '0.0'}/5</div>
                   <p className="text-xs text-muted-foreground">
-                    Based on 28 reviews
+                    Based on {provider?.reviewCount || 0} reviews
                   </p>
                 </CardContent>
               </Card>
@@ -274,11 +311,12 @@ export default function Dashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center space-x-2">
-                    {mockProvider.isVerified && <Badge className="bg-green-100 text-green-800">Verified</Badge>}
-                    {mockProvider.isPremium && <Badge className="bg-purple-100 text-purple-800">Premium</Badge>}
+                    {provider?.isVerified && <Badge className="bg-green-100 text-green-800">Verified</Badge>}
+                    {provider?.isPremium && <Badge className="bg-purple-100 text-purple-800">Premium</Badge>}
+                    {provider?.isApproved && <Badge className="bg-blue-100 text-blue-800">Approved</Badge>}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Active provider
+                    {provider?.isApproved ? 'Active provider' : 'Pending approval'}
                   </p>
                 </CardContent>
               </Card>
@@ -291,7 +329,10 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {mockEnquiries.slice(0, 3).map((enquiry) => (
+                  {enquiriesLoading ? (
+                    <div className="text-center py-4">Loading enquiries...</div>
+                  ) : enquiries && enquiries.length > 0 ? (
+                    enquiries.slice(0, 3).map((enquiry: CustomerEnquiry) => (
                     <div key={enquiry.id} className="flex items-center justify-between p-4 border rounded-lg" data-testid={`enquiry-${enquiry.id}`}>
                       <div className="flex-1">
                         <div className="flex items-center space-x-2 mb-1">
@@ -302,9 +343,21 @@ export default function Dashboard() {
                         <p className="text-sm text-muted-foreground">{enquiry.serviceType} - {enquiry.location}</p>
                         <p className="text-sm mt-1">{enquiry.description}</p>
                       </div>
-                      <Button size="sm" data-testid={`view-enquiry-${enquiry.id}`}>View Details</Button>
+                      <Button 
+                        size="sm" 
+                        onClick={() => setSelectedEnquiry(enquiry)}
+                        data-testid={`view-enquiry-${enquiry.id}`}
+                      >
+                        <Eye className="w-4 h-4 mr-1" />
+                        View Details
+                      </Button>
                     </div>
-                  ))}
+                  ))
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No enquiries found
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -318,7 +371,10 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {mockEnquiries.map((enquiry) => (
+                  {enquiriesLoading ? (
+                    <div className="text-center py-8">Loading enquiries...</div>
+                  ) : enquiries && enquiries.length > 0 ? (
+                    enquiries.map((enquiry: CustomerEnquiry) => (
                     <Card key={enquiry.id} data-testid={`enquiry-card-${enquiry.id}`}>
                       <CardHeader>
                         <div className="flex items-center justify-between">
@@ -347,17 +403,27 @@ export default function Dashboard() {
                             </div>
                           </div>
                           <div className="flex space-x-2">
-                            <Button size="sm" data-testid={`respond-enquiry-${enquiry.id}`}>
+                            <Button 
+                              size="sm" 
+                              onClick={() => setSelectedEnquiry(enquiry)}
+                              data-testid={`respond-enquiry-${enquiry.id}`}
+                            >
+                              <MessageSquare className="w-4 h-4 mr-1" />
                               Respond
                             </Button>
-                            <Button size="sm" variant="outline" data-testid={`mark-completed-enquiry-${enquiry.id}`}>
-                              Mark Completed
-                            </Button>
+                            {enquiry.providerResponse && (
+                              <Badge variant="outline">Responded</Badge>
+                            )}
                           </div>
                         </div>
                       </CardContent>
                     </Card>
-                  ))}
+                  ))
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No enquiries found
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -375,7 +441,7 @@ export default function Dashboard() {
                     <Label htmlFor="businessName">Business Name</Label>
                     <Input 
                       id="businessName" 
-                      defaultValue={mockProvider.businessName}
+                      defaultValue={provider?.name || ''}
                       data-testid="business-name-input"
                     />
                   </div>
@@ -383,7 +449,7 @@ export default function Dashboard() {
                     <Label htmlFor="contactName">Contact Name</Label>
                     <Input 
                       id="contactName" 
-                      defaultValue={mockProvider.contactName}
+                      defaultValue={provider?.name || ''}
                       data-testid="contact-name-input"
                     />
                   </div>
@@ -392,7 +458,7 @@ export default function Dashboard() {
                     <Input 
                       id="email" 
                       type="email" 
-                      defaultValue={mockProvider.email}
+                      defaultValue={provider?.email || ''}
                       data-testid="email-input"
                     />
                   </div>
@@ -400,7 +466,7 @@ export default function Dashboard() {
                     <Label htmlFor="phone">Phone</Label>
                     <Input 
                       id="phone" 
-                      defaultValue={mockProvider.phone}
+                      defaultValue={provider?.phone || ''}
                       data-testid="phone-input"
                     />
                   </div>
@@ -410,7 +476,7 @@ export default function Dashboard() {
                   <Label htmlFor="location">Service Location</Label>
                   <Input 
                     id="location" 
-                    defaultValue={mockProvider.location}
+                    defaultValue={`${provider?.location || ''}, ${provider?.province || ''}`}
                     data-testid="location-input"
                   />
                 </div>
@@ -512,6 +578,153 @@ export default function Dashboard() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Enquiry Response Modal */}
+      {selectedEnquiry && (
+        <Dialog open={true} onOpenChange={() => setSelectedEnquiry(null)}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Respond to Enquiry</DialogTitle>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-4 right-4 z-10"
+                onClick={() => setSelectedEnquiry(null)}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </DialogHeader>
+
+            <div className="space-y-6">
+              {/* Customer Details */}
+              <div className="p-4 bg-muted/30 rounded-lg">
+                <h3 className="font-semibold mb-3">Customer Details</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="font-medium">Name:</span> {selectedEnquiry.customerName}
+                  </div>
+                  <div>
+                    <span className="font-medium">Email:</span> {selectedEnquiry.customerEmail}
+                  </div>
+                  <div>
+                    <span className="font-medium">Phone:</span> {selectedEnquiry.customerPhone || 'N/A'}
+                  </div>
+                  <div>
+                    <span className="font-medium">Service:</span> {selectedEnquiry.serviceType}
+                  </div>
+                  <div>
+                    <span className="font-medium">Location:</span> {selectedEnquiry.location}
+                  </div>
+                  <div>
+                    <span className="font-medium">Budget:</span> {selectedEnquiry.budget || 'Not specified'}
+                  </div>
+                  <div>
+                    <span className="font-medium">Urgency:</span> 
+                    <Badge className={getUrgencyColor(selectedEnquiry.urgency)} variant="outline">
+                      {selectedEnquiry.urgency}
+                    </Badge>
+                  </div>
+                  <div>
+                    <span className="font-medium">Status:</span> 
+                    <Badge className={getStatusColor(selectedEnquiry.status)} variant="outline">
+                      {selectedEnquiry.status}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <span className="font-medium">Description:</span>
+                  <p className="mt-1 text-sm">{selectedEnquiry.description}</p>
+                </div>
+                {selectedEnquiry.adminNotes && (
+                  <div className="mt-4">
+                    <span className="font-medium">Admin Notes:</span>
+                    <p className="mt-1 text-sm">{selectedEnquiry.adminNotes}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Previous Response (if any) */}
+              {selectedEnquiry.providerResponse && (
+                <div className="p-4 bg-blue-50 rounded-lg">
+                  <h3 className="font-semibold mb-2">Your Previous Response</h3>
+                  <p className="text-sm mb-2">{selectedEnquiry.providerResponse}</p>
+                  {selectedEnquiry.providerNotes && (
+                    <div className="text-sm">
+                      <span className="font-medium">Notes:</span> {selectedEnquiry.providerNotes}
+                    </div>
+                  )}
+                  <div className="text-xs text-muted-foreground mt-2">
+                    Responded on: {selectedEnquiry.respondedAt ? new Date(selectedEnquiry.respondedAt).toLocaleDateString() : 'Unknown'}
+                  </div>
+                </div>
+              )}
+
+              {/* Response Form */}
+              <form onSubmit={handleSubmitResponse} className="space-y-4">
+                <div>
+                  <Label htmlFor="providerResponse">Your Response *</Label>
+                  <Textarea
+                    id="providerResponse"
+                    value={responseForm.providerResponse}
+                    onChange={(e) => setResponseForm(prev => ({...prev, providerResponse: e.target.value}))}
+                    placeholder="Provide your response to the customer's enquiry..."
+                    rows={4}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="providerNotes">Internal Notes (Optional)</Label>
+                  <Textarea
+                    id="providerNotes"
+                    value={responseForm.providerNotes}
+                    onChange={(e) => setResponseForm(prev => ({...prev, providerNotes: e.target.value}))}
+                    placeholder="Add any internal notes for admin reference..."
+                    rows={2}
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="status">Update Status</Label>
+                  <Select 
+                    value={responseForm.status} 
+                    onValueChange={(value: "in_progress" | "completed" | "cancelled") => 
+                      setResponseForm(prev => ({...prev, status: value}))
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="in_progress">In Progress</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="cancelled">Cancelled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex gap-4 pt-4">
+                  <Button 
+                    type="submit" 
+                    disabled={responseMutation.isPending}
+                    className="flex-1"
+                  >
+                    {responseMutation.isPending ? "Sending..." : "Send Response"}
+                  </Button>
+                  <Button 
+                    type="button"
+                    variant="outline" 
+                    onClick={() => setSelectedEnquiry(null)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
       <Footer />
     </div>
   );

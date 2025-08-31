@@ -162,6 +162,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register admin routes
   registerAdminRoutes(app);
 
+  // Register provider routes
+  const { registerProviderRoutes } = await import("./providerRoutes");
+  registerProviderRoutes(app);
+
   const httpServer = createServer(app);
   return httpServer;
 }

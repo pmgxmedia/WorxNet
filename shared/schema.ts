@@ -120,6 +120,9 @@ export const customerEnquiries = pgTable("customer_enquiries", {
   status: text("status").notNull().default("new"), // new, assigned, in_progress, completed, cancelled
   assignedProviderId: varchar("assigned_provider_id").references(() => serviceProviders.id),
   adminNotes: text("admin_notes"),
+  providerResponse: text("provider_response"),
+  providerNotes: text("provider_notes"),
+  respondedAt: timestamp("responded_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -211,5 +214,14 @@ export type InsertAdminUser = z.infer<typeof insertAdminUserSchema>;
 export type AdminUser = typeof adminUsers.$inferSelect;
 export type InsertCustomerEnquiry = z.infer<typeof insertCustomerEnquirySchema>;
 export type CustomerEnquiry = typeof customerEnquiries.$inferSelect;
+
+// Provider enquiry response schema
+export const providerEnquiryResponseSchema = z.object({
+  providerResponse: z.string().min(1, "Response is required"),
+  providerNotes: z.string().optional(),
+  status: z.enum(["in_progress", "completed", "cancelled"]),
+});
+
+export type ProviderEnquiryResponse = z.infer<typeof providerEnquiryResponseSchema>;
 export type InsertProviderApplication = z.infer<typeof insertProviderApplicationSchema>;
 export type ProviderApplication = typeof providerApplications.$inferSelect;
