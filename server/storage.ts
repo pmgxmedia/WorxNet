@@ -58,6 +58,7 @@ export interface IStorage {
   // Provider enquiry operations
   getProviderEnquiries(providerId: string): Promise<CustomerEnquiry[]>;
   updateProviderEnquiryResponse(enquiryId: string, providerId: string, response: string, notes?: string, status?: string): Promise<CustomerEnquiry>;
+  updateProviderProfileImage(providerId: string, profileImagePath: string): Promise<ServiceProvider>;
   
   // Provider application operations
   getProviderApplications(status?: string): Promise<ProviderApplication[]>;
@@ -294,6 +295,17 @@ export class DatabaseStorage implements IStorage {
       )
       .returning();
     return enquiry;
+  }
+
+  async updateProviderProfileImage(providerId: string, profileImagePath: string): Promise<ServiceProvider> {
+    const [provider] = await db
+      .update(serviceProviders)
+      .set({
+        profileImage: profileImagePath,
+      })
+      .where(eq(serviceProviders.id, providerId))
+      .returning();
+    return provider;
   }
 
   // Provider application operations

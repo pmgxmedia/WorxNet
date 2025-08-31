@@ -13,7 +13,9 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
+import { ObjectUploader } from "@/components/ObjectUploader";
 import type { ServiceProvider, CustomerEnquiry } from "@shared/schema";
+import type { UploadResult } from "@uppy/core";
 import { 
   User, 
   Bell, 
@@ -29,7 +31,9 @@ import {
   AlertCircle,
   MessageSquare,
   Eye,
-  X
+  X,
+  Upload,
+  Camera
 } from "lucide-react";
 
 interface ProviderLoginData {
@@ -150,6 +154,39 @@ export default function Dashboard() {
     },
   });
 
+  // Image upload mutation
+  const imageUploadMutation = useMutation({
+    mutationFn: async (imageUrl: string) => {
+      const token = localStorage.getItem("providerToken");
+      const res = await fetch("/api/provider/profile-image", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ profileImageURL: imageUrl }),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to update profile image");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Profile Image Updated",
+        description: "Your profile image has been successfully updated",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/provider/me"] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update profile image. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     loginMutation.mutate(loginData);
@@ -172,6 +209,33 @@ export default function Dashboard() {
         enquiryId: selectedEnquiry.id,
         response: responseForm
       });
+    }
+  };
+
+  const handleGetUploadParameters = async () => {
+    const token = localStorage.getItem("providerToken");
+    const response = await fetch("/api/objects/upload", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    });
+    if (!response.ok) {
+      throw new Error("Failed to get upload URL");
+    }
+    const data = await response.json();
+    return {
+      method: "PUT" as const,
+      url: data.uploadURL,
+    };
+  };
+
+  const handleImageUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadURL = result.successful[0].uploadURL;
+      if (uploadURL) {
+        imageUploadMutation.mutate(uploadURL);
+      }
     }
   };
 
@@ -435,7 +499,46 @@ export default function Dashboard() {
                 <CardTitle>Business Profile</CardTitle>
                 <CardDescription>Update your business information and services</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-6">
+                {/* Profile Image Section */}
+                <div className="flex flex-col items-center space-y-4 pb-6 border-b">
+                  <div className="relative">
+                    {provider?.profileImage ? (
+                      <img
+                        src={provider.profileImage.startsWith('/objects/') 
+                          ? provider.profileImage 
+                          : `/public-objects/${provider.profileImage}`}
+                        alt="Profile"
+                        className="w-32 h-32 rounded-full object-cover border-4 border-white shadow-lg"
+                        data-testid="current-profile-image"
+                      />
+                    ) : (
+                      <div className="w-32 h-32 rounded-full bg-muted flex items-center justify-center border-4 border-white shadow-lg">
+                        <User className="w-16 h-16 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="absolute bottom-0 right-0">
+                      <ObjectUploader
+                        maxNumberOfFiles={1}
+                        maxFileSize={5242880} // 5MB
+                        onGetUploadParameters={handleGetUploadParameters}
+                        onComplete={handleImageUploadComplete}
+                        buttonClassName="rounded-full p-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg"
+                      >
+                        <Camera className="w-4 h-4" />
+                      </ObjectUploader>
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-sm text-muted-foreground">
+                      Upload a professional profile photo to help customers recognize your business
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Max file size: 5MB • Formats: JPG, PNG, GIF
+                    </p>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="businessName">Business Name</Label>

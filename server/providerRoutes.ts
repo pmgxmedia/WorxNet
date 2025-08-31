@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { storage } from "./storage";
 import { ProviderAuthService, requireProviderAuth, type AuthenticatedProviderRequest } from "./providerAuth";
 import { providerEnquiryResponseSchema } from "@shared/schema";
+import { ObjectStorageService } from "./objectStorage";
 
 export function registerProviderRoutes(app: Express) {
   // Provider login
@@ -100,6 +101,51 @@ export function registerProviderRoutes(app: Express) {
       res.json(enquiry);
     } catch (error) {
       console.error("Error fetching enquiry details:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get upload URL for provider profile image
+  app.post("/api/objects/upload", requireProviderAuth, async (req: AuthenticatedProviderRequest, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Update provider profile image
+  app.put("/api/provider/profile-image", requireProviderAuth, async (req: AuthenticatedProviderRequest, res) => {
+    try {
+      const { profileImageURL } = req.body;
+      const providerId = req.provider!.id;
+
+      if (!profileImageURL) {
+        return res.status(400).json({ message: "profileImageURL is required" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        profileImageURL,
+        {
+          owner: providerId,
+          visibility: "public", // Profile images should be public
+        }
+      );
+
+      // Update provider's profile image in database
+      const updatedProvider = await storage.updateProviderProfileImage(providerId, objectPath);
+
+      res.json({
+        message: "Profile image updated successfully",
+        objectPath: objectPath,
+        provider: updatedProvider
+      });
+    } catch (error) {
+      console.error("Error updating profile image:", error);
       res.status(500).json({ message: "Internal server error" });
     }
   });
