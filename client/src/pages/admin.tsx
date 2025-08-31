@@ -393,8 +393,10 @@ export default function Admin() {
       return await response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/providers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      // Force refetch of all related queries
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/providers"], refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"], refetchType: "active" });
+      queryClient.refetchQueries({ queryKey: ["/api/admin/providers"] });
       toast({
         title: "Provider Updated",
         description: "The provider has been updated successfully.",
