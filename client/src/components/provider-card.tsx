@@ -42,7 +42,7 @@ export default function ProviderCard({ provider, onClick }: ProviderCardProps) {
         <img 
           src={provider.profileImage || `https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=200`} 
           alt={`${provider.name} team`} 
-          className="w-full h-48 object-cover"
+          className="w-full h-32 object-cover"
         />
         <div className="absolute top-4 right-4">
           {provider.isVerified && (
