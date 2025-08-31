@@ -752,7 +752,7 @@ export default function Admin() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center">
-                              <span className="text-sm">{provider.rating.toFixed(1)}</span>
+                              <span className="text-sm">{parseFloat(provider.rating).toFixed(1)}</span>
                               <span className="text-xs text-muted-foreground ml-1">★</span>
                             </div>
                           </TableCell>
