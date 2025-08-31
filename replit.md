@@ -1,8 +1,8 @@
-# TechTrust SA - Verified Technical Service Provider Platform
+# WorxNet - Verified Technical Service Provider Platform
 
 ## Overview
 
-TechTrust SA is a South African marketplace platform that connects consumers with verified technical service providers specializing in CCTV installations, alarm systems, access control, network infrastructure, Wi-Fi solutions, and NDI networks. The platform addresses the critical problem of consumer fraud by maintaining a curated directory of background-checked and verified service providers.
+WorxNet is a South African marketplace platform that connects consumers with verified technical service providers specializing in CCTV installations, alarm systems, access control, network infrastructure, Wi-Fi solutions, and NDI networks. The platform addresses the critical problem of consumer fraud by maintaining a curated directory of background-checked and verified service providers.
 
 The application is built as a modern web platform with a React frontend using Vite, an Express.js backend, and PostgreSQL database with Drizzle ORM. It features a clean, trust-focused design inspired by modern SaaS platforms, with mobile-first responsive design and comprehensive SEO optimization.
 

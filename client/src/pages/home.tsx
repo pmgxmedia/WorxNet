@@ -7,7 +7,7 @@ import Footer from "@/components/footer";
 
 export default function Home() {
   useEffect(() => {
-    document.title = "TechTrust SA - Verified Technical Service Providers in South Africa";
+    document.title = "WorxNet - Verified Technical Service Providers in South Africa";
     const metaDescription = document.querySelector('meta[name="description"]');
     if (metaDescription) {
       metaDescription.setAttribute("content", "Find verified and trusted technical service providers in South Africa for CCTV, alarms, access control, networking, and Wi-Fi solutions.");

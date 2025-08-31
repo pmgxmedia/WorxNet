@@ -28,7 +28,7 @@ export default function Navigation() {
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
               <Shield className="text-primary-foreground text-sm" />
             </div>
-            <span className="text-xl font-bold text-primary">TechTrust SA</span>
+            <span className="text-xl font-bold text-primary">WorxNet</span>
           </Link>
           
           {/* Desktop Navigation */}

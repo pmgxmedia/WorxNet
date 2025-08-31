@@ -25,7 +25,7 @@ export default function TrustSection() {
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">Why Choose Verified Providers?</h2>
           <p className="text-lg text-primary-foreground/90 max-w-3xl mx-auto">
-            Every provider on TechTrust SA undergoes rigorous verification to ensure you receive quality service from trusted professionals.
+            Every provider on WorxNet undergoes rigorous verification to ensure you receive quality service from trusted professionals.
           </p>
         </div>
 
