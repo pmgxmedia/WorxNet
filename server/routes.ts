@@ -166,6 +166,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const { registerProviderRoutes } = await import("./providerRoutes");
   registerProviderRoutes(app);
 
+  // Public upload endpoint for provider applications (no auth required)
+  app.post("/api/public/objects/upload", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

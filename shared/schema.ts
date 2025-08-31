@@ -140,6 +140,7 @@ export const providerApplications = pgTable("provider_applications", {
   yearsExperience: integer("years_experience").notNull(),
   businessLicense: text("business_license"),
   insurance: text("insurance"),
+  profileImage: text("profile_image"),
   previousWork: text("previous_work"),
   website: text("website"),
   status: text("status").notNull().default("pending"), // pending, approved, rejected

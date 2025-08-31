@@ -13,8 +13,10 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
+import { ObjectUploader } from "@/components/ObjectUploader";
 import { insertProviderApplicationSchema } from "@shared/schema";
 import { z } from "zod";
+import type { UploadResult } from "@uppy/core";
 import { 
   Shield, 
   Star, 
@@ -25,7 +27,9 @@ import {
   Users, 
   FileText,
   CheckCircle,
-  Settings 
+  Settings,
+  Camera,
+  User
 } from "lucide-react";
 
 const joinFormSchema = insertProviderApplicationSchema.extend({
@@ -64,6 +68,7 @@ export default function Join() {
   const { toast } = useToast();
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [profileImageUrl, setProfileImageUrl] = useState<string>("");
 
   const form = useForm<JoinFormData>({
     resolver: zodResolver(joinFormSchema),
@@ -139,9 +144,43 @@ export default function Join() {
     }
   };
 
+  const handleGetUploadParameters = async () => {
+    const response = await fetch("/api/public/objects/upload", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    if (!response.ok) {
+      throw new Error("Failed to get upload URL");
+    }
+    const data = await response.json();
+    return {
+      method: "PUT" as const,
+      url: data.uploadURL,
+    };
+  };
+
+  const handleImageUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadURL = result.successful[0].uploadURL;
+      if (uploadURL) {
+        setProfileImageUrl(uploadURL);
+        form.setValue("profileImage", uploadURL);
+        toast({
+          title: "Image Uploaded",
+          description: "Your profile picture has been uploaded successfully",
+        });
+      }
+    }
+  };
+
   const onSubmit = (data: JoinFormData) => {
     const { termsAccepted, privacyAccepted, ...applicationData } = data;
     applicationData.services = selectedServices;
+    if (profileImageUrl) {
+      applicationData.profileImage = profileImageUrl;
+    }
     submitMutation.mutate(applicationData);
   };
 
@@ -393,13 +432,42 @@ export default function Join() {
                   </div>
                   
                   <div>
-                    <Label htmlFor="insurance">Insurance Policy Number</Label>
-                    <Input
-                      id="insurance"
-                      {...form.register("insurance")}
-                      placeholder="Optional"
-                      data-testid="insurance-input"
-                    />
+                    <Label htmlFor="profileImage">Profile Picture</Label>
+                    <div className="flex flex-col items-center space-y-4 p-6 border-2 border-dashed border-muted-foreground/25 rounded-lg bg-muted/10">
+                      <div className="relative">
+                        {profileImageUrl ? (
+                          <img
+                            src={profileImageUrl}
+                            alt="Profile Preview"
+                            className="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg"
+                            data-testid="profile-image-preview"
+                          />
+                        ) : (
+                          <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center border-4 border-white shadow-lg">
+                            <User className="w-12 h-12 text-muted-foreground" />
+                          </div>
+                        )}
+                        <div className="absolute bottom-0 right-0">
+                          <ObjectUploader
+                            maxNumberOfFiles={1}
+                            maxFileSize={5242880} // 5MB
+                            onGetUploadParameters={handleGetUploadParameters}
+                            onComplete={handleImageUploadComplete}
+                            buttonClassName="rounded-full p-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg"
+                          >
+                            <Camera className="w-4 h-4" />
+                          </ObjectUploader>
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-sm text-muted-foreground">
+                          Upload a professional profile photo
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Max file size: 5MB • Formats: JPG, PNG, GIF
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
