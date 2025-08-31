@@ -47,9 +47,11 @@ export default function Navigation() {
                 {item.label}
               </Link>
             ))}
-            <Button className="bg-accent text-accent-foreground hover:opacity-90" data-testid="list-business-button">
-              List Your Business
-            </Button>
+            <Link href="/join">
+              <Button className="bg-accent text-accent-foreground hover:opacity-90" data-testid="list-business-button">
+                List Your Business
+              </Button>
+            </Link>
           </div>
 
           {/* Mobile Navigation */}
@@ -76,9 +78,11 @@ export default function Navigation() {
                     {item.label}
                   </Link>
                 ))}
-                <Button className="bg-accent text-accent-foreground hover:opacity-90 mt-4" data-testid="mobile-list-business-button">
-                  List Your Business
-                </Button>
+                <Link href="/join">
+                  <Button className="bg-accent text-accent-foreground hover:opacity-90 mt-4" data-testid="mobile-list-business-button">
+                    List Your Business
+                  </Button>
+                </Link>
               </div>
             </SheetContent>
           </Sheet>
