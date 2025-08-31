@@ -67,13 +67,14 @@ export class DatabaseStorage implements IStorage {
   async getProviders(filters?: ProviderFilters): Promise<ServiceProvider[]> {
     let query = db.select().from(serviceProviders);
     
+    const conditions = [];
+    
+    // For public views, only show approved providers (default behavior)
+    if (!filters?.adminView) {
+      conditions.push(eq(serviceProviders.isApproved, true));
+    }
+    
     if (filters) {
-      const conditions = [];
-      
-      // For public views, only show approved providers
-      if (!filters.adminView) {
-        conditions.push(eq(serviceProviders.isApproved, true));
-      }
       
       if (filters.serviceType && filters.serviceType !== "all") {
         // Use JSON operations to search in services array
