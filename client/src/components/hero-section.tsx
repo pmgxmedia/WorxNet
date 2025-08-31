@@ -34,7 +34,7 @@ export default function HeroSection() {
           </p>
           
           {/* Search Bar */}
-          <div className="search-bar max-w-2xl mx-auto p-6 rounded-2xl mb-12 pt-[0px] pb-[0px] bg-[#ffffff0d]">
+          <div className="search-bar max-w-2xl mx-auto p-6 rounded-2xl mb-12 pt-[0px] pb-[0px] bg-[#ffffff05]">
             <div className="flex flex-col md:flex-row gap-4">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
