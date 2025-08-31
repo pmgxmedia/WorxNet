@@ -87,7 +87,20 @@ export default function Join() {
 
   const submitMutation = useMutation({
     mutationFn: async (data: Omit<JoinFormData, 'termsAccepted' | 'privacyAccepted'>) => {
-      return await apiRequest("/api/provider-applications", "POST", data);
+      const response = await fetch("/api/provider-applications", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Unknown error" }));
+        throw new Error(errorData.message || "Failed to submit application");
+      }
+      
+      return await response.json();
     },
     onSuccess: () => {
       setIsSubmitted(true);
