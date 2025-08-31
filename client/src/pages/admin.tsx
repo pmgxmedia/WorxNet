@@ -1192,7 +1192,7 @@ export default function Admin() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <Label className="text-sm font-medium">Rating</Label>
-                  <p className="text-sm">{selectedProvider.rating.toFixed(1)} ★</p>
+                  <p className="text-sm">{parseFloat(selectedProvider.rating).toFixed(1)} ★</p>
                 </div>
                 <div>
                   <Label className="text-sm font-medium">Completed Jobs</Label>
