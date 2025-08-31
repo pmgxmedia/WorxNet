@@ -1,0 +1,80 @@
+I want to build a front-end web platform targeted at South African consumers who are seeking trusted technical services in the fields of:
+
+CCTV Installations & Repairs
+
+Alarm Systems
+
+Access Control
+
+Network Infrastructure
+
+Wi-Fi & Internet Solutions
+
+NDI Networks
+
+Core Objectives
+
+The platform must act as a trusted source that lists only checked and verified service providers (individual experts and businesses).
+
+The design should address a major South African problem: consumers being scammed by unverified and chance-taker providers.
+
+Each service provider should be displayed in a card layout (modern, minimalistic, mobile-first).
+
+Card preview includes: provider name, profile image/logo, location, short description, and rating/reviews.
+
+When a card is clicked, it should open a detailed provider page/modal showing full information:
+
+Services offered
+
+Verification badge
+
+Contact details
+
+Ratings & reviews
+
+Coverage area (map integration optional).
+
+Take design inspiration from vapi.ai
+ (clean, futuristic, high-trust aesthetic).
+
+The platform must be SEO-friendly with dynamic layouts and the ability to update metadata and structure for strategic visibility on Google and other search engines.
+
+The interface should be intuitive and accessible across devices (desktop, tablet, mobile).
+
+Include a search and filter system so users can filter providers by service type, location, rating, or verification status.
+
+The platform must support scalability for future features (e.g., booking system, client dashboards).
+
+Technical Guidelines
+
+Use React with Next.js (for SEO-friendly, server-side rendering).
+
+Styling with Tailwind CSS (clean, scalable design system).
+
+Use shadcn/ui for cards, modals, and basic components.
+
+Animations and transitions with Framer Motion (subtle and professional).
+
+Implement SEO strategy:
+
+Dynamic meta tags (title, description, keywords per page).
+
+Schema markup for local businesses.
+
+Clean, crawlable URLs.
+
+Structure must allow for future integration with back-end APIs (to fetch verified service provider data).
+
+Deliverables
+
+Landing page introducing the platform and its mission (consumer trust + verified experts).
+
+Service provider listing page with responsive grid of cards.
+
+Provider detail page/modal (full profile when clicked).
+
+Search and filter bar (location, service type, rating).
+
+SEO-optimized structure, layouts, and metadata handling.
+
+Responsive, mobile-friendly UI inspired by vapi.ai’s design style.
