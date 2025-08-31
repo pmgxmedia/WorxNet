@@ -7,7 +7,6 @@ import ProviderModal from "@/components/provider-modal";
 import Footer from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { mockProviders } from "@/lib/mock-data";
 import { ServiceProvider } from "@shared/schema";
 
 export default function Providers() {
@@ -30,51 +29,38 @@ export default function Providers() {
   }, []);
 
   const { data: providers, isLoading } = useQuery({
-    queryKey: ['/api/providers', filters, page],
+    queryKey: ['/api/providers', filters],
     queryFn: async () => {
-      // For now, return mock data filtered locally
-      let filtered = mockProviders;
+      const searchParams = new URLSearchParams();
       
       if (filters.serviceType && filters.serviceType !== "all") {
-        filtered = filtered.filter(provider => 
-          provider.services.some(service => 
-            service.toLowerCase().includes(filters.serviceType.toLowerCase())
-          )
-        );
+        searchParams.append('serviceType', filters.serviceType);
       }
       
       if (filters.location && filters.location !== "all") {
-        filtered = filtered.filter(provider => 
-          provider.location.toLowerCase().includes(filters.location.toLowerCase())
-        );
+        searchParams.append('location', filters.location);
       }
       
       if (filters.rating && filters.rating !== "all") {
-        const minRating = parseInt(filters.rating);
-        filtered = filtered.filter(provider => 
-          parseFloat(provider.rating) >= minRating
-        );
+        searchParams.append('rating', filters.rating);
       }
       
-      if (filters.verification === "verified") {
-        filtered = filtered.filter(provider => provider.isVerified);
+      if (filters.verification && filters.verification !== "all") {
+        searchParams.append('verification', filters.verification);
       }
       
-      if (filters.verification === "premium") {
-        filtered = filtered.filter(provider => provider.isPremium);
+      if (filters.search && filters.search.trim()) {
+        searchParams.append('search', filters.search.trim());
       }
       
-      if (filters.search) {
-        const searchTerm = filters.search.toLowerCase();
-        filtered = filtered.filter(provider => 
-          provider.name.toLowerCase().includes(searchTerm) ||
-          provider.description.toLowerCase().includes(searchTerm) ||
-          provider.location.toLowerCase().includes(searchTerm) ||
-          provider.services.some(service => service.toLowerCase().includes(searchTerm))
-        );
+      const url = `/api/providers${searchParams.toString() ? '?' + searchParams.toString() : ''}`;
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch providers');
       }
       
-      return filtered;
+      return await response.json();
     },
   });
 
@@ -88,7 +74,6 @@ export default function Providers() {
   };
 
   const filteredCount = providers?.length || 0;
-  const totalCount = mockProviders.length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -102,7 +87,7 @@ export default function Providers() {
             </div>
             <div className="flex items-center space-x-4 mt-4 md:mt-0">
               <span className="text-sm text-muted-foreground" data-testid="provider-count">
-                Showing {filteredCount} of {totalCount} providers
+                Showing {filteredCount} provider{filteredCount !== 1 ? 's' : ''}
               </span>
             </div>
           </div>
@@ -143,13 +128,6 @@ export default function Providers() {
                 ))}
               </div>
 
-              {filteredCount < totalCount && (
-                <div className="text-center mt-12">
-                  <Button onClick={handleLoadMore} data-testid="load-more-button">
-                    Load More Providers
-                  </Button>
-                </div>
-              )}
             </>
           ) : (
             <div className="text-center py-12" data-testid="no-providers-message">
