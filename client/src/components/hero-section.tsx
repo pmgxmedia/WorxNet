@@ -23,7 +23,7 @@ export default function HeroSection() {
   };
 
   return (
-    <section className="hero-gradient text-primary-foreground py-20 px-4 pt-[7px] pb-[7px]">
+    <section className="text-primary-foreground py-20 px-4 pt-[7px] pb-[7px]" style={{backgroundColor: '#ede7c7'}}>
       <div className="max-w-7xl mx-auto text-center">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-4xl md:text-6xl font-bold leading-tight mt-[8px] mb-[8px]">
