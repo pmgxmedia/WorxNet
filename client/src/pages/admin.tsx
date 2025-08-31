@@ -15,6 +15,8 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 import { insertProviderApplicationSchema, insertServiceProviderSchema } from "@shared/schema";
 import { z } from "zod";
 import { 
@@ -129,6 +131,7 @@ export default function Admin() {
   const [selectedApplication, setSelectedApplication] = useState<ProviderApplication | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<ServiceProvider | null>(null);
   const [showAddProvider, setShowAddProvider] = useState(false);
+  const [uploadedImageURL, setUploadedImageURL] = useState<string | null>(null);
 
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -1026,7 +1029,7 @@ export default function Admin() {
                   location: formData.get('location'),
                   province: formData.get('province'),
                   services: formData.get('services')?.toString().split(',').map(s => s.trim()) || [],
-                  profileImage: null,
+                  profileImage: uploadedImageURL,
                   isVerified: formData.get('isVerified') === 'on',
                   isPremium: formData.get('isPremium') === 'on',
                   startingPrice: parseInt(formData.get('startingPrice') as string) || 1500,
@@ -1046,8 +1049,43 @@ export default function Admin() {
                     sunday: "Closed"
                   }
                 };
+                // Reset image state
+                setUploadedImageURL(null);
                 createProviderMutation.mutate(data);
               }} className="space-y-4">
+                {/* Profile Image Upload */}
+                <div className="mb-4">
+                  <Label>Profile Image</Label>
+                  <div className="mt-2">
+                    <ObjectUploader
+                      maxNumberOfFiles={1}
+                      maxFileSize={5242880}
+                      onGetUploadParameters={async () => {
+                        const response = await fetch('/api/objects/upload', {
+                          method: 'POST',
+                        });
+                        const { uploadURL } = await response.json();
+                        return {
+                          method: 'PUT' as const,
+                          url: uploadURL,
+                        };
+                      }}
+                      onComplete={(result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+                        if (result.successful && result.successful.length > 0) {
+                          const uploadedFile = result.successful[0];
+                          setUploadedImageURL(uploadedFile.uploadURL as string);
+                        }
+                      }}
+                      buttonClassName="w-full"
+                    >
+                      📁 Upload Profile Image
+                    </ObjectUploader>
+                    {uploadedImageURL && (
+                      <p className="text-sm text-green-600 mt-2">✅ Image uploaded successfully!</p>
+                    )}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="businessName">Business Name *</Label>
