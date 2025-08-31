@@ -147,6 +147,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Customer enquiry endpoints
+  app.post("/api/enquiries", async (req, res) => {
+    try {
+      const enquiryData = req.body;
+      const newEnquiry = await storage.createEnquiry(enquiryData);
+      res.status(201).json(newEnquiry);
+    } catch (error) {
+      console.error("Error creating enquiry:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Register admin routes
   registerAdminRoutes(app);
 

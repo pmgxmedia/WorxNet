@@ -1,9 +1,16 @@
+import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Star, MapPin, Phone, Mail, Globe, Shield, X, Check, Clock } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
+import { Star, MapPin, Phone, Mail, Globe, Shield, X, Check, Clock, MessageCircle } from "lucide-react";
 import { ServiceProvider } from "@shared/schema";
 
 interface ProviderModalProps {
@@ -12,6 +19,17 @@ interface ProviderModalProps {
 }
 
 export default function ProviderModal({ provider, onClose }: ProviderModalProps) {
+  const [serviceRequestForm, setServiceRequestForm] = useState({
+    customerName: '',
+    customerEmail: '',
+    customerPhone: '',
+    serviceType: '',
+    location: '',
+    description: '',
+    budget: '',
+    urgency: 'medium'
+  });
+  const { toast } = useToast();
   const handleContact = () => {
     window.open(`tel:${provider.phone}`, '_self');
   };
@@ -24,6 +42,53 @@ export default function ProviderModal({ provider, onClose }: ProviderModalProps)
     if (provider.website) {
       window.open(provider.website, '_blank');
     }
+  };
+
+  const createServiceRequestMutation = useMutation({
+    mutationFn: async (requestData: any) => {
+      const response = await fetch('/api/enquiries', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestData),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to submit service request');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Service Request Submitted!",
+        description: "Your request has been sent to our admin team. We'll contact you soon.",
+      });
+      setServiceRequestForm({
+        customerName: '',
+        customerEmail: '',
+        customerPhone: '',
+        serviceType: '',
+        location: '',
+        description: '',
+        budget: '',
+        urgency: 'medium'
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to submit service request. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleServiceRequestSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    createServiceRequestMutation.mutate({
+      ...serviceRequestForm,
+      assignedProviderId: provider.id,
+    });
   };
 
   const renderStars = (rating: string) => {
@@ -123,11 +188,15 @@ export default function ProviderModal({ provider, onClose }: ProviderModalProps)
 
           {/* Provider Details Tabs */}
           <Tabs defaultValue="services" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="services">Services</TabsTrigger>
               <TabsTrigger value="reviews">Reviews</TabsTrigger>
               <TabsTrigger value="contact">Contact</TabsTrigger>
               <TabsTrigger value="coverage">Coverage</TabsTrigger>
+              <TabsTrigger value="request">
+                <MessageCircle className="w-4 h-4 mr-2" />
+                Request Service
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="services" className="mt-6">
@@ -240,6 +309,155 @@ export default function ProviderModal({ provider, onClose }: ProviderModalProps)
                     <span>{area}</span>
                   </div>
                 ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="request" className="mt-6">
+              <div className="max-w-2xl">
+                <h3 className="text-lg font-semibold mb-4">Request Service from {provider.name}</h3>
+                <p className="text-muted-foreground mb-6">
+                  Fill out the form below to request a service quote. Your request will be sent directly to our admin team who will coordinate with the provider.
+                </p>
+
+                <form onSubmit={handleServiceRequestSubmit} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="customerName">Your Name *</Label>
+                      <Input
+                        id="customerName"
+                        value={serviceRequestForm.customerName}
+                        onChange={(e) => setServiceRequestForm(prev => ({...prev, customerName: e.target.value}))}
+                        required
+                        data-testid="service-request-name-input"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="customerEmail">Email Address *</Label>
+                      <Input
+                        id="customerEmail"
+                        type="email"
+                        value={serviceRequestForm.customerEmail}
+                        onChange={(e) => setServiceRequestForm(prev => ({...prev, customerEmail: e.target.value}))}
+                        required
+                        data-testid="service-request-email-input"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="customerPhone">Phone Number</Label>
+                      <Input
+                        id="customerPhone"
+                        type="tel"
+                        value={serviceRequestForm.customerPhone}
+                        onChange={(e) => setServiceRequestForm(prev => ({...prev, customerPhone: e.target.value}))}
+                        data-testid="service-request-phone-input"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="serviceType">Service Type *</Label>
+                      <Select value={serviceRequestForm.serviceType} onValueChange={(value) => setServiceRequestForm(prev => ({...prev, serviceType: value}))}>
+                        <SelectTrigger data-testid="service-request-type-select">
+                          <SelectValue placeholder="Select service type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {provider.services.map((service) => (
+                            <SelectItem key={service} value={service}>
+                              {service}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="location">Service Location *</Label>
+                      <Input
+                        id="location"
+                        value={serviceRequestForm.location}
+                        onChange={(e) => setServiceRequestForm(prev => ({...prev, location: e.target.value}))}
+                        placeholder="Where do you need the service?"
+                        required
+                        data-testid="service-request-location-input"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="budget">Budget Range</Label>
+                      <Select value={serviceRequestForm.budget} onValueChange={(value) => setServiceRequestForm(prev => ({...prev, budget: value}))}>
+                        <SelectTrigger data-testid="service-request-budget-select">
+                          <SelectValue placeholder="Select budget range" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="under-1000">Under R1,000</SelectItem>
+                          <SelectItem value="1000-5000">R1,000 - R5,000</SelectItem>
+                          <SelectItem value="5000-10000">R5,000 - R10,000</SelectItem>
+                          <SelectItem value="10000-25000">R10,000 - R25,000</SelectItem>
+                          <SelectItem value="25000-plus">R25,000+</SelectItem>
+                          <SelectItem value="flexible">Flexible</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="urgency">Urgency Level *</Label>
+                    <Select value={serviceRequestForm.urgency} onValueChange={(value) => setServiceRequestForm(prev => ({...prev, urgency: value}))}>
+                      <SelectTrigger data-testid="service-request-urgency-select">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">Low - Within 2 weeks</SelectItem>
+                        <SelectItem value="medium">Medium - Within 1 week</SelectItem>
+                        <SelectItem value="high">High - Within 3 days</SelectItem>
+                        <SelectItem value="urgent">Urgent - ASAP</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="description">Project Description *</Label>
+                    <Textarea
+                      id="description"
+                      value={serviceRequestForm.description}
+                      onChange={(e) => setServiceRequestForm(prev => ({...prev, description: e.target.value}))}
+                      placeholder="Please describe your project requirements, timeline, and any specific details..."
+                      rows={4}
+                      required
+                      data-testid="service-request-description-textarea"
+                    />
+                  </div>
+
+                  <div className="flex gap-4 pt-4">
+                    <Button 
+                      type="submit" 
+                      disabled={createServiceRequestMutation.isPending}
+                      className="flex-1"
+                      data-testid="submit-service-request-button"
+                    >
+                      {createServiceRequestMutation.isPending ? "Sending..." : "Send Request"}
+                    </Button>
+                    <Button 
+                      type="button"
+                      variant="outline" 
+                      onClick={() => setServiceRequestForm({
+                        customerName: '',
+                        customerEmail: '',
+                        customerPhone: '',
+                        serviceType: '',
+                        location: '',
+                        description: '',
+                        budget: '',
+                        urgency: 'medium'
+                      })}
+                      data-testid="clear-service-request-button"
+                    >
+                      Clear Form
+                    </Button>
+                  </div>
+                </form>
               </div>
             </TabsContent>
           </Tabs>
