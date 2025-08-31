@@ -13,10 +13,10 @@ import { ServiceProvider } from "@shared/schema";
 export default function Providers() {
   const [selectedProvider, setSelectedProvider] = useState<ServiceProvider | null>(null);
   const [filters, setFilters] = useState({
-    serviceType: "",
-    location: "",
-    rating: "",
-    verification: "",
+    serviceType: "all",
+    location: "all",
+    rating: "all",
+    verification: "all",
     search: "",
   });
   const [page, setPage] = useState(1);
@@ -35,7 +35,7 @@ export default function Providers() {
       // For now, return mock data filtered locally
       let filtered = mockProviders;
       
-      if (filters.serviceType) {
+      if (filters.serviceType && filters.serviceType !== "all") {
         filtered = filtered.filter(provider => 
           provider.services.some(service => 
             service.toLowerCase().includes(filters.serviceType.toLowerCase())
@@ -43,13 +43,13 @@ export default function Providers() {
         );
       }
       
-      if (filters.location) {
+      if (filters.location && filters.location !== "all") {
         filtered = filtered.filter(provider => 
           provider.location.toLowerCase().includes(filters.location.toLowerCase())
         );
       }
       
-      if (filters.rating) {
+      if (filters.rating && filters.rating !== "all") {
         const minRating = parseInt(filters.rating);
         filtered = filtered.filter(provider => 
           parseFloat(provider.rating) >= minRating

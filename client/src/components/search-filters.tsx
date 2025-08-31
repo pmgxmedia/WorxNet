@@ -43,7 +43,7 @@ export default function SearchFilters({ filters, onFiltersChange }: SearchFilter
                 <SelectValue placeholder="All Services" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Services</SelectItem>
+                <SelectItem value="all">All Services</SelectItem>
                 <SelectItem value="cctv">CCTV & Security</SelectItem>
                 <SelectItem value="alarms">Alarm Systems</SelectItem>
                 <SelectItem value="access">Access Control</SelectItem>
@@ -66,7 +66,7 @@ export default function SearchFilters({ filters, onFiltersChange }: SearchFilter
                 <SelectValue placeholder="All Locations" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Locations</SelectItem>
+                <SelectItem value="all">All Locations</SelectItem>
                 <SelectItem value="johannesburg">Johannesburg</SelectItem>
                 <SelectItem value="cape-town">Cape Town</SelectItem>
                 <SelectItem value="durban">Durban</SelectItem>
@@ -89,7 +89,7 @@ export default function SearchFilters({ filters, onFiltersChange }: SearchFilter
                 <SelectValue placeholder="All Ratings" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Ratings</SelectItem>
+                <SelectItem value="all">All Ratings</SelectItem>
                 <SelectItem value="5">5 Stars</SelectItem>
                 <SelectItem value="4">4+ Stars</SelectItem>
                 <SelectItem value="3">3+ Stars</SelectItem>
@@ -109,7 +109,7 @@ export default function SearchFilters({ filters, onFiltersChange }: SearchFilter
                 <SelectValue placeholder="All Providers" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Providers</SelectItem>
+                <SelectItem value="all">All Providers</SelectItem>
                 <SelectItem value="verified">Verified Only</SelectItem>
                 <SelectItem value="premium">Premium Verified</SelectItem>
               </SelectContent>

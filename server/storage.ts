@@ -177,10 +177,25 @@ export class MemStorage implements IStorage {
   async createProvider(providerData: InsertServiceProvider): Promise<ServiceProvider> {
     const id = randomUUID();
     const provider: ServiceProvider = {
-      ...providerData,
       id,
+      name: providerData.name,
+      description: providerData.description,
+      location: providerData.location,
+      province: providerData.province,
+      services: providerData.services as string[],
+      profileImage: providerData.profileImage || null,
       rating: "0.0",
       reviewCount: 0,
+      isVerified: providerData.isVerified || false,
+      isPremium: providerData.isPremium || false,
+      startingPrice: providerData.startingPrice,
+      phone: providerData.phone,
+      email: providerData.email,
+      website: providerData.website || null,
+      coverageAreas: providerData.coverageAreas as string[],
+      specialties: providerData.specialties as string[],
+      yearsExperience: providerData.yearsExperience,
+      businessHours: providerData.businessHours,
       createdAt: new Date(),
     };
     this.providers.set(id, provider);
@@ -194,8 +209,12 @@ export class MemStorage implements IStorage {
   async createServiceCategory(categoryData: InsertServiceCategory): Promise<ServiceCategory> {
     const id = randomUUID();
     const category: ServiceCategory = {
-      ...categoryData,
       id,
+      name: categoryData.name,
+      description: categoryData.description,
+      icon: categoryData.icon,
+      slug: categoryData.slug,
+      providerCount: categoryData.providerCount || 0,
     };
     this.categories.set(id, category);
     return category;
