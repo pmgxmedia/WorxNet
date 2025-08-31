@@ -22,6 +22,7 @@ export const serviceProviders = pgTable("service_providers", {
   reviewCount: integer("review_count").notNull().default(0),
   isVerified: boolean("is_verified").notNull().default(false),
   isPremium: boolean("is_premium").notNull().default(false),
+  isApproved: boolean("is_approved").notNull().default(false),
   startingPrice: integer("starting_price").notNull(),
   phone: text("phone").notNull(),
   email: text("email").notNull(),

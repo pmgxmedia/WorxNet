@@ -77,6 +77,7 @@ export function registerAdminRoutes(app: Express) {
         rating: rating ? parseInt(rating as string) : undefined,
         verification: verification as string,
         search: search as string,
+        adminView: true, // Show all providers in admin view
       });
       
       res.json(providers);
@@ -159,6 +160,22 @@ export function registerAdminRoutes(app: Express) {
     } catch (error) {
       console.error("Verify provider error:", error);
       res.status(500).json({ message: "Failed to update provider verification" });
+    }
+  });
+
+  app.put("/api/admin/providers/:id/approve", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const { isApproved } = req.body;
+      
+      const updatedProvider = await storage.updateProvider(id, { 
+        isApproved: isApproved ?? true
+      });
+      
+      res.json(updatedProvider);
+    } catch (error) {
+      console.error("Approve provider error:", error);
+      res.status(500).json({ message: "Failed to update provider approval status" });
     }
   });
 

@@ -36,7 +36,9 @@ import {
   Edit,
   Trash2,
   UserX,
-  UserCheck2
+  UserCheck2,
+  CheckCircle,
+  XCircle
 } from "lucide-react";
 
 const loginSchema = z.object({
@@ -739,6 +741,12 @@ export default function Admin() {
                           </TableCell>
                           <TableCell>
                             <div className="flex gap-1">
+                              {provider.isApproved && (
+                                <Badge variant="default" className="bg-blue-600">
+                                  <CheckCircle className="w-3 h-3 mr-1" />
+                                  Approved
+                                </Badge>
+                              )}
                               {provider.isVerified && (
                                 <Badge variant="default" className="bg-green-600">
                                   <UserCheck2 className="w-3 h-3 mr-1" />
@@ -765,6 +773,24 @@ export default function Admin() {
                                 data-testid={`view-provider-${provider.id}`}
                               >
                                 <Eye className="w-4 h-4" />
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => {
+                                  updateProviderMutation.mutate({
+                                    id: provider.id,
+                                    updates: { isApproved: !provider.isApproved }
+                                  });
+                                }}
+                                data-testid={`toggle-approval-${provider.id}`}
+                                title={provider.isApproved ? "Remove Public Approval" : "Approve for Public Listing"}
+                              >
+                                {provider.isApproved ? (
+                                  <XCircle className="w-4 h-4" />
+                                ) : (
+                                  <CheckCircle className="w-4 h-4" />
+                                )}
                               </Button>
                               <Button 
                                 variant="outline" 
@@ -1216,6 +1242,32 @@ export default function Admin() {
               </div>
 
               <div className="flex gap-4">
+                <Button
+                  onClick={() => {
+                    updateProviderMutation.mutate({
+                      id: selectedProvider.id,
+                      updates: { isApproved: !selectedProvider.isApproved }
+                    });
+                    setSelectedProvider({
+                      ...selectedProvider,
+                      isApproved: !selectedProvider.isApproved
+                    });
+                  }}
+                  variant={selectedProvider.isApproved ? "destructive" : "default"}
+                  data-testid="toggle-provider-approval"
+                >
+                  {selectedProvider.isApproved ? (
+                    <>
+                      <XCircle className="w-4 h-4 mr-2" />
+                      Remove Approval
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="w-4 h-4 mr-2" />
+                      Approve for Public
+                    </>
+                  )}
+                </Button>
                 <Button
                   onClick={() => {
                     updateProviderMutation.mutate({

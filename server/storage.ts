@@ -26,6 +26,7 @@ export interface ProviderFilters {
   rating?: number;
   verification?: string;
   search?: string;
+  adminView?: boolean; // If true, show all providers; if false/undefined, only approved
 }
 
 export interface IStorage {
@@ -68,6 +69,11 @@ export class DatabaseStorage implements IStorage {
     
     if (filters) {
       const conditions = [];
+      
+      // For public views, only show approved providers
+      if (!filters.adminView) {
+        conditions.push(eq(serviceProviders.isApproved, true));
+      }
       
       if (filters.serviceType && filters.serviceType !== "all") {
         // Use JSON operations to search in services array
