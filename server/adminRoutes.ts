@@ -31,6 +31,24 @@ export function registerAdminRoutes(app: Express) {
     }
   });
 
+  app.get("/api/admin/me", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      res.json(req.admin);
+    } catch (error) {
+      console.error("Get admin user error:", error);
+      res.status(500).json({ message: "Failed to get user info" });
+    }
+  });
+
+  app.post("/api/admin/logout", async (req, res) => {
+    try {
+      res.json({ message: "Logged out successfully" });
+    } catch (error) {
+      console.error("Admin logout error:", error);
+      res.status(500).json({ message: "Logout failed" });
+    }
+  });
+
   app.post("/api/admin/create", requireAdminAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
     try {
       const adminData = insertAdminUserSchema.parse(req.body);

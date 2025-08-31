@@ -196,7 +196,9 @@ export default function Admin() {
     },
     onSuccess: (data) => {
       setIsAuthenticated(true);
-      setAdminUser(data.user);
+      setAdminUser(data.admin);
+      // Store the JWT token for authenticated requests
+      localStorage.setItem("adminToken", data.token);
       toast({
         title: "Login Successful",
         description: "Welcome to the admin dashboard.",
@@ -228,6 +230,8 @@ export default function Admin() {
     onSuccess: () => {
       setIsAuthenticated(false);
       setAdminUser(null);
+      // Clear the JWT token
+      localStorage.removeItem("adminToken");
       queryClient.clear();
       toast({
         title: "Logged Out",
@@ -238,11 +242,18 @@ export default function Admin() {
 
   const updateApplicationMutation = useMutation({
     mutationFn: async ({ id, status, notes }: { id: string; status: string; notes?: string }) => {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      
+      const token = localStorage.getItem("adminToken");
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
       const response = await fetch(`/api/admin/applications/${id}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         credentials: "include",
         body: JSON.stringify({ status, adminNotes: notes }),
       });
@@ -274,11 +285,18 @@ export default function Admin() {
 
   const createProviderMutation = useMutation({
     mutationFn: async (data: any) => {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      
+      const token = localStorage.getItem("adminToken");
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
       const response = await fetch("/api/admin/providers", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         credentials: "include",
         body: JSON.stringify(data),
       });
@@ -310,8 +328,16 @@ export default function Admin() {
 
   const deleteProviderMutation = useMutation({
     mutationFn: async (id: string) => {
+      const headers: Record<string, string> = {};
+      
+      const token = localStorage.getItem("adminToken");
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
       const response = await fetch(`/api/admin/providers/${id}`, {
         method: "DELETE",
+        headers,
         credentials: "include",
       });
 
@@ -341,11 +367,18 @@ export default function Admin() {
 
   const updateProviderMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: any }) => {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      
+      const token = localStorage.getItem("adminToken");
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
       const response = await fetch(`/api/admin/providers/${id}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         credentials: "include",
         body: JSON.stringify(updates),
       });
