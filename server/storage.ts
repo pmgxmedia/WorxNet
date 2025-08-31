@@ -83,8 +83,8 @@ export class DatabaseStorage implements IStorage {
         );
       }
 
-      if (filters.rating && filters.rating !== "all") {
-        const minRating = parseInt(filters.rating);
+      if (filters.rating && typeof filters.rating === 'number') {
+        const minRating = filters.rating;
         conditions.push(like(serviceProviders.rating, `${minRating}%`));
       }
 
@@ -108,7 +108,7 @@ export class DatabaseStorage implements IStorage {
       }
 
       if (conditions.length > 0) {
-        query = query.where(and(...conditions));
+        query = query.where(and(...conditions)) as any;
       }
     }
 
@@ -123,16 +123,12 @@ export class DatabaseStorage implements IStorage {
   async createProvider(providerData: InsertServiceProvider): Promise<ServiceProvider> {
     const [provider] = await db
       .insert(serviceProviders)
-      .values({
-        ...providerData,
-        rating: "0.0",
-        reviewCount: 0,
-      })
+      .values(providerData as any)
       .returning();
     return provider;
   }
 
-  async updateProvider(id: string, updates: Partial<InsertServiceProvider>): Promise<ServiceProvider> {
+  async updateProvider(id: string, updates: Partial<ServiceProvider>): Promise<ServiceProvider> {
     const [provider] = await db
       .update(serviceProviders)
       .set(updates)
@@ -143,7 +139,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteProvider(id: string): Promise<boolean> {
     const result = await db.delete(serviceProviders).where(eq(serviceProviders.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Service category operations
@@ -200,7 +196,7 @@ export class DatabaseStorage implements IStorage {
       }
       
       if (conditions.length > 0) {
-        query = query.where(and(...conditions));
+        query = query.where(and(...conditions)) as any;
       }
     }
 
@@ -231,7 +227,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteEnquiry(id: string): Promise<boolean> {
     const result = await db.delete(customerEnquiries).where(eq(customerEnquiries.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async assignEnquiryToProvider(enquiryId: string, providerId: string, adminNotes?: string): Promise<CustomerEnquiry> {
@@ -253,7 +249,7 @@ export class DatabaseStorage implements IStorage {
     let query = db.select().from(providerApplications);
     
     if (status) {
-      query = query.where(eq(providerApplications.status, status));
+      query = query.where(eq(providerApplications.status, status)) as any;
     }
 
     return await query.orderBy(desc(providerApplications.createdAt));
@@ -267,7 +263,7 @@ export class DatabaseStorage implements IStorage {
   async createProviderApplication(applicationData: InsertProviderApplication): Promise<ProviderApplication> {
     const [application] = await db
       .insert(providerApplications)
-      .values(applicationData)
+      .values(applicationData as any)
       .returning();
     return application;
   }
