@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
+import { insertProviderApplicationSchema, insertServiceProviderSchema } from "@shared/schema";
 import { z } from "zod";
 import { 
   Shield, 
@@ -30,7 +31,12 @@ import {
   Mail,
   Phone,
   MapPin,
-  Building
+  Building,
+  Plus,
+  Edit,
+  Trash2,
+  UserX,
+  UserCheck2
 } from "lucide-react";
 
 const loginSchema = z.object({
@@ -68,6 +74,39 @@ interface ProviderApplication {
   createdAt: string;
 }
 
+interface ServiceProvider {
+  id: string;
+  businessName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  website?: string;
+  description: string;
+  services: string[];
+  yearsExperience: number;
+  location: string;
+  province: string;
+  coverageAreas: string[];
+  isVerified: boolean;
+  isPremium: boolean;
+  rating: number;
+  completedJobs: number;
+  responseTime: string;
+  portfolio: string[];
+  specializations: string[];
+  certifications: string[];
+  insurance: string;
+  businessLicense: string;
+  emergencyService: boolean;
+  pricing: string;
+  availableHours: string;
+  languagesSpoken: string[];
+  teamSize: number;
+  establishedYear: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface Stats {
   totalProviders: number;
   verifiedProviders: number;
@@ -86,6 +125,8 @@ export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
   const [selectedApplication, setSelectedApplication] = useState<ProviderApplication | null>(null);
+  const [selectedProvider, setSelectedProvider] = useState<ServiceProvider | null>(null);
+  const [showAddProvider, setShowAddProvider] = useState(false);
 
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -111,6 +152,12 @@ export default function Admin() {
   // Get provider applications
   const { data: applications, isLoading: applicationsLoading } = useQuery<ProviderApplication[]>({
     queryKey: ["/api/admin/applications"],
+    enabled: isAuthenticated,
+  });
+
+  // Get providers
+  const { data: providers, isLoading: providersLoading } = useQuery<ServiceProvider[]>({
+    queryKey: ["/api/admin/providers"],
     enabled: isAuthenticated,
   });
 
@@ -214,6 +261,108 @@ export default function Admin() {
       toast({
         title: "Application Updated",
         description: "The application status has been updated successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Update Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createProviderMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await fetch("/api/admin/providers", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Creation failed" }));
+        throw new Error(errorData.message || "Failed to create provider");
+      }
+
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/providers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      setShowAddProvider(false);
+      toast({
+        title: "Provider Created",
+        description: "The provider has been created successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Creation Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteProviderMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/admin/providers/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Deletion failed" }));
+        throw new Error(errorData.message || "Failed to delete provider");
+      }
+
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/providers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      toast({
+        title: "Provider Deleted",
+        description: "The provider has been deleted successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Deletion Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateProviderMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string; updates: any }) => {
+      const response = await fetch(`/api/admin/providers/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(updates),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Update failed" }));
+        throw new Error(errorData.message || "Failed to update provider");
+      }
+
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/providers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      toast({
+        title: "Provider Updated",
+        description: "The provider has been updated successfully.",
       });
     },
     onError: (error) => {
@@ -496,15 +645,134 @@ export default function Admin() {
           <TabsContent value="providers" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Active Providers</CardTitle>
-                <CardDescription>
-                  Manage existing service providers on the platform
-                </CardDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Active Providers</CardTitle>
+                    <CardDescription>
+                      Manage existing service providers on the platform
+                    </CardDescription>
+                  </div>
+                  <Button 
+                    onClick={() => setShowAddProvider(true)}
+                    data-testid="add-provider-button"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Provider
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8 text-muted-foreground">
-                  Provider management coming soon
-                </div>
+                {providersLoading ? (
+                  <div className="text-center py-8">Loading providers...</div>
+                ) : providers && providers.length > 0 ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Business Name</TableHead>
+                        <TableHead>Contact</TableHead>
+                        <TableHead>Location</TableHead>
+                        <TableHead>Services</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Rating</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {providers.map((provider) => (
+                        <TableRow key={provider.id}>
+                          <TableCell className="font-medium">
+                            {provider.businessName}
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm">
+                              <div>{provider.contactName}</div>
+                              <div className="text-muted-foreground">{provider.email}</div>
+                            </div>
+                          </TableCell>
+                          <TableCell>{provider.location}, {provider.province}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {provider.services.slice(0, 2).map((service) => (
+                                <Badge key={service} variant="outline" className="text-xs">
+                                  {service.toUpperCase()}
+                                </Badge>
+                              ))}
+                              {provider.services.length > 2 && (
+                                <Badge variant="outline" className="text-xs">
+                                  +{provider.services.length - 2}
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-1">
+                              {provider.isVerified && (
+                                <Badge variant="default" className="bg-green-600">
+                                  <UserCheck2 className="w-3 h-3 mr-1" />
+                                  Verified
+                                </Badge>
+                              )}
+                              {provider.isPremium && (
+                                <Badge variant="secondary">Premium</Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center">
+                              <span className="text-sm">{provider.rating.toFixed(1)}</span>
+                              <span className="text-xs text-muted-foreground ml-1">★</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => setSelectedProvider(provider)}
+                                data-testid={`view-provider-${provider.id}`}
+                              >
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => {
+                                  updateProviderMutation.mutate({
+                                    id: provider.id,
+                                    updates: { isVerified: !provider.isVerified }
+                                  });
+                                }}
+                                data-testid={`toggle-verification-${provider.id}`}
+                              >
+                                {provider.isVerified ? (
+                                  <UserX className="w-4 h-4" />
+                                ) : (
+                                  <UserCheck2 className="w-4 h-4" />
+                                )}
+                              </Button>
+                              <Button 
+                                variant="destructive" 
+                                size="sm"
+                                onClick={() => {
+                                  if (window.confirm("Are you sure you want to delete this provider?")) {
+                                    deleteProviderMutation.mutate(provider.id);
+                                  }
+                                }}
+                                data-testid={`delete-provider-${provider.id}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No providers found
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -663,6 +931,301 @@ export default function Admin() {
                   </Button>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Add Provider Modal */}
+      {showAddProvider && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Add New Provider</CardTitle>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setShowAddProvider(false)}
+                  data-testid="close-add-provider-modal"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target as HTMLFormElement);
+                const data = {
+                  businessName: formData.get('businessName'),
+                  contactName: formData.get('contactName'),
+                  email: formData.get('email'),
+                  phone: formData.get('phone'),
+                  website: formData.get('website'),
+                  description: formData.get('description'),
+                  services: formData.get('services')?.toString().split(',') || [],
+                  yearsExperience: parseInt(formData.get('yearsExperience') as string) || 0,
+                  location: formData.get('location'),
+                  province: formData.get('province'),
+                  coverageAreas: formData.get('coverageAreas')?.toString().split(',') || [],
+                  isVerified: formData.get('isVerified') === 'on',
+                  isPremium: formData.get('isPremium') === 'on',
+                  rating: parseFloat(formData.get('rating') as string) || 0,
+                  completedJobs: parseInt(formData.get('completedJobs') as string) || 0,
+                  responseTime: formData.get('responseTime'),
+                  portfolio: [],
+                  specializations: formData.get('specializations')?.toString().split(',') || [],
+                  certifications: formData.get('certifications')?.toString().split(',') || [],
+                  insurance: formData.get('insurance'),
+                  businessLicense: formData.get('businessLicense'),
+                  emergencyService: formData.get('emergencyService') === 'on',
+                  pricing: formData.get('pricing'),
+                  availableHours: formData.get('availableHours'),
+                  languagesSpoken: formData.get('languagesSpoken')?.toString().split(',') || [],
+                  teamSize: parseInt(formData.get('teamSize') as string) || 1,
+                  establishedYear: parseInt(formData.get('establishedYear') as string) || new Date().getFullYear()
+                };
+                createProviderMutation.mutate(data);
+              }} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="businessName">Business Name *</Label>
+                    <Input name="businessName" required data-testid="provider-business-name-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="contactName">Contact Name *</Label>
+                    <Input name="contactName" required data-testid="provider-contact-name-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="email">Email *</Label>
+                    <Input name="email" type="email" required data-testid="provider-email-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="phone">Phone *</Label>
+                    <Input name="phone" required data-testid="provider-phone-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="location">Location *</Label>
+                    <Input name="location" required data-testid="provider-location-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="province">Province *</Label>
+                    <Input name="province" required data-testid="provider-province-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="website">Website</Label>
+                    <Input name="website" type="url" data-testid="provider-website-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="yearsExperience">Years Experience *</Label>
+                    <Input name="yearsExperience" type="number" min="0" required data-testid="provider-experience-input" />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="description">Description *</Label>
+                  <Textarea name="description" required data-testid="provider-description-textarea" />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="services">Services (comma-separated) *</Label>
+                    <Input name="services" placeholder="cctv,alarms,access" required data-testid="provider-services-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="coverageAreas">Coverage Areas (comma-separated)</Label>
+                    <Input name="coverageAreas" placeholder="Johannesburg,Pretoria" data-testid="provider-coverage-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="rating">Initial Rating</Label>
+                    <Input name="rating" type="number" min="0" max="5" step="0.1" defaultValue="0" data-testid="provider-rating-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="completedJobs">Completed Jobs</Label>
+                    <Input name="completedJobs" type="number" min="0" defaultValue="0" data-testid="provider-jobs-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="responseTime">Response Time</Label>
+                    <Input name="responseTime" placeholder="2-4 hours" data-testid="provider-response-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="teamSize">Team Size</Label>
+                    <Input name="teamSize" type="number" min="1" defaultValue="1" data-testid="provider-team-input" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="insurance">Insurance Policy</Label>
+                    <Input name="insurance" data-testid="provider-insurance-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="businessLicense">Business License</Label>
+                    <Input name="businessLicense" data-testid="provider-license-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="pricing">Pricing</Label>
+                    <Input name="pricing" placeholder="From R500/hour" data-testid="provider-pricing-input" />
+                  </div>
+                  <div>
+                    <Label htmlFor="establishedYear">Established Year</Label>
+                    <Input name="establishedYear" type="number" min="1900" max={new Date().getFullYear()} data-testid="provider-established-input" />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-4">
+                  <label className="flex items-center space-x-2">
+                    <input type="checkbox" name="isVerified" data-testid="provider-verified-checkbox" />
+                    <span>Verified</span>
+                  </label>
+                  <label className="flex items-center space-x-2">
+                    <input type="checkbox" name="isPremium" data-testid="provider-premium-checkbox" />
+                    <span>Premium</span>
+                  </label>
+                  <label className="flex items-center space-x-2">
+                    <input type="checkbox" name="emergencyService" data-testid="provider-emergency-checkbox" />
+                    <span>Emergency Service</span>
+                  </label>
+                </div>
+
+                <div className="flex gap-2 pt-4">
+                  <Button 
+                    type="submit" 
+                    disabled={createProviderMutation.isPending}
+                    data-testid="create-provider-button"
+                  >
+                    {createProviderMutation.isPending ? "Creating..." : "Create Provider"}
+                  </Button>
+                  <Button 
+                    type="button" 
+                    variant="outline"
+                    onClick={() => setShowAddProvider(false)}
+                    data-testid="cancel-create-provider-button"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Provider Detail Modal */}
+      {selectedProvider && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <Card className="w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>{selectedProvider.businessName}</CardTitle>
+                  <CardDescription>
+                    Provider Details - Established {selectedProvider.establishedYear}
+                  </CardDescription>
+                </div>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setSelectedProvider(null)}
+                  data-testid="close-provider-modal"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-sm font-medium">Contact Person</Label>
+                  <p className="text-sm">{selectedProvider.contactName}</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Email</Label>
+                  <p className="text-sm">{selectedProvider.email}</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Phone</Label>
+                  <p className="text-sm">{selectedProvider.phone}</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Location</Label>
+                  <p className="text-sm">{selectedProvider.location}, {selectedProvider.province}</p>
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-sm font-medium">Description</Label>
+                <p className="text-sm mt-1">{selectedProvider.description}</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <Label className="text-sm font-medium">Rating</Label>
+                  <p className="text-sm">{selectedProvider.rating.toFixed(1)} ★</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Completed Jobs</Label>
+                  <p className="text-sm">{selectedProvider.completedJobs}</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Response Time</Label>
+                  <p className="text-sm">{selectedProvider.responseTime}</p>
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-sm font-medium">Services</Label>
+                <div className="flex flex-wrap gap-2 mt-1">
+                  {selectedProvider.services.map((service) => (
+                    <Badge key={service} variant="outline">
+                      {service.toUpperCase()}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex gap-4">
+                <Button
+                  onClick={() => {
+                    updateProviderMutation.mutate({
+                      id: selectedProvider.id,
+                      updates: { isVerified: !selectedProvider.isVerified }
+                    });
+                    setSelectedProvider({
+                      ...selectedProvider,
+                      isVerified: !selectedProvider.isVerified
+                    });
+                  }}
+                  variant={selectedProvider.isVerified ? "destructive" : "default"}
+                  data-testid="toggle-provider-verification"
+                >
+                  {selectedProvider.isVerified ? (
+                    <>
+                      <UserX className="w-4 h-4 mr-2" />
+                      Remove Verification
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck2 className="w-4 h-4 mr-2" />
+                      Verify Provider
+                    </>
+                  )}
+                </Button>
+                <Button
+                  onClick={() => {
+                    if (window.confirm("Are you sure you want to delete this provider?")) {
+                      deleteProviderMutation.mutate(selectedProvider.id);
+                      setSelectedProvider(null);
+                    }
+                  }}
+                  variant="destructive"
+                  data-testid="delete-provider-from-modal"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete Provider
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>
