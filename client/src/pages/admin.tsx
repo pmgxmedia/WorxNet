@@ -777,6 +777,7 @@ export default function Admin() {
                               <Button 
                                 variant="outline" 
                                 size="sm"
+                                disabled={updateProviderMutation.isPending}
                                 onClick={() => {
                                   updateProviderMutation.mutate({
                                     id: provider.id,
@@ -795,6 +796,7 @@ export default function Admin() {
                               <Button 
                                 variant="outline" 
                                 size="sm"
+                                disabled={updateProviderMutation.isPending}
                                 onClick={() => {
                                   updateProviderMutation.mutate({
                                     id: provider.id,
