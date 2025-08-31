@@ -95,8 +95,17 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="border-t border-border mt-8 pt-8 text-center text-muted-foreground">
-          <p>&copy; {currentYear} TechTrust SA. All rights reserved. | Privacy Policy | Terms of Service</p>
+        <div className="border-t border-border mt-8 pt-8">
+          <div className="flex flex-col md:flex-row justify-between items-center text-muted-foreground">
+            <p>&copy; {currentYear} WorxNet. All rights reserved. | Privacy Policy | Terms of Service</p>
+            <Link 
+              href="/admin" 
+              className="text-xs hover:text-primary transition-colors mt-2 md:mt-0"
+              data-testid="admin-access-link"
+            >
+              Admin Access
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

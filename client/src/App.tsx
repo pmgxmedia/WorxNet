@@ -8,6 +8,7 @@ import Providers from "@/pages/providers";
 import ProviderDetail from "@/pages/provider-detail";
 import Dashboard from "@/pages/dashboard";
 import Join from "@/pages/join";
+import Admin from "@/pages/admin";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/provider/:id" component={ProviderDetail} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/join" component={Join} />
+      <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>
   );
