@@ -47,10 +47,12 @@ export default function Navigation() {
                 {item.label}
               </Link>
             ))}
-            <Link href="/join">
-              <Button className="bg-accent text-accent-foreground hover:opacity-90" data-testid="list-business-button">
-                List Your Business
-              </Button>
+            <Link 
+              href="/join" 
+              className="bg-accent text-accent-foreground hover:opacity-90 px-4 py-2 rounded-md font-medium transition-opacity"
+              data-testid="list-business-button"
+            >
+              List Your Business
             </Link>
           </div>
 
@@ -78,10 +80,13 @@ export default function Navigation() {
                     {item.label}
                   </Link>
                 ))}
-                <Link href="/join">
-                  <Button className="bg-accent text-accent-foreground hover:opacity-90 mt-4" data-testid="mobile-list-business-button">
-                    List Your Business
-                  </Button>
+                <Link 
+                  href="/join" 
+                  className="bg-accent text-accent-foreground hover:opacity-90 px-4 py-2 rounded-md font-medium transition-opacity mt-4 text-center"
+                  data-testid="mobile-list-business-button"
+                  onClick={() => setIsOpen(false)}
+                >
+                  List Your Business
                 </Link>
               </div>
             </SheetContent>
