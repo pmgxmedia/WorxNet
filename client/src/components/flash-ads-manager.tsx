@@ -40,10 +40,8 @@ export default function FlashAdsManager() {
 
   const createMutation = useMutation({
     mutationFn: async (data: FlashAdForm) => {
-      return await apiRequest("/api/admin/flash-ads", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest("POST", "/api/admin/flash-ads", data);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/flash-ads"] });
@@ -62,10 +60,8 @@ export default function FlashAdsManager() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<FlashAdForm> }) => {
-      return await apiRequest(`/api/admin/flash-ads/${id}`, {
-        method: "PUT",
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest("PUT", `/api/admin/flash-ads/${id}`, data);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/flash-ads"] });
@@ -84,9 +80,8 @@ export default function FlashAdsManager() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest(`/api/admin/flash-ads/${id}`, {
-        method: "DELETE",
-      });
+      const response = await apiRequest("DELETE", `/api/admin/flash-ads/${id}`);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/flash-ads"] });
@@ -160,9 +155,8 @@ export default function FlashAdsManager() {
 
   // Image upload handlers
   const handleGetUploadParameters = async () => {
-    const data = await apiRequest("/api/admin/flash-ads/upload", {
-      method: "POST",
-    });
+    const response = await apiRequest("POST", "/api/admin/flash-ads/upload");
+    const data = await response.json();
     return {
       method: "PUT" as const,
       url: data.uploadURL,
