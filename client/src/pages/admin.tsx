@@ -82,35 +82,34 @@ interface ProviderApplication {
 
 interface ServiceProvider {
   id: string;
-  businessName: string;
-  contactName: string;
-  email: string;
-  phone: string;
-  website?: string;
+  name: string;
   description: string;
-  services: string[];
-  yearsExperience: number;
   location: string;
   province: string;
-  coverageAreas: string[];
+  services: string[];
+  profileImage?: string;
+  rating: string;
+  reviewCount: number;
   isVerified: boolean;
   isPremium: boolean;
-  rating: number;
-  completedJobs: number;
-  responseTime: string;
-  portfolio: string[];
-  specializations: string[];
-  certifications: string[];
-  insurance: string;
-  businessLicense: string;
-  emergencyService: boolean;
-  pricing: string;
-  availableHours: string;
-  languagesSpoken: string[];
-  teamSize: number;
-  establishedYear: number;
+  isApproved: boolean;
+  startingPrice: number;
+  phone: string;
+  email: string;
+  website?: string;
+  coverageAreas: string[];
+  specialties: string[];
+  yearsExperience: number;
+  businessHours: {
+    monday: string;
+    tuesday: string;
+    wednesday: string;
+    thursday: string;
+    friday: string;
+    saturday: string;
+    sunday: string;
+  };
   createdAt: string;
-  updatedAt: string;
 }
 
 interface Stats {
@@ -768,11 +767,11 @@ export default function Admin() {
                       {providers.map((provider) => (
                         <TableRow key={provider.id}>
                           <TableCell className="font-medium">
-                            {provider.businessName}
+                            {provider.name}
                           </TableCell>
                           <TableCell>
                             <div className="text-sm">
-                              <div>{provider.contactName}</div>
+                              <div>{provider.name}</div>
                               <div className="text-muted-foreground">{provider.email}</div>
                             </div>
                           </TableCell>
@@ -1316,9 +1315,9 @@ export default function Admin() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>{selectedProvider.businessName}</CardTitle>
+                  <CardTitle>{selectedProvider.name}</CardTitle>
                   <CardDescription>
-                    Provider Details - Established {selectedProvider.establishedYear}
+                    Provider Details
                   </CardDescription>
                 </div>
                 <Button 
@@ -1334,8 +1333,8 @@ export default function Admin() {
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-medium">Contact Person</Label>
-                  <p className="text-sm">{selectedProvider.contactName}</p>
+                  <Label className="text-sm font-medium">Business Name</Label>
+                  <p className="text-sm">{selectedProvider.name}</p>
                 </div>
                 <div>
                   <Label className="text-sm font-medium">Email</Label>
@@ -1362,12 +1361,12 @@ export default function Admin() {
                   <p className="text-sm">{parseFloat(selectedProvider.rating).toFixed(1)} ★</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium">Completed Jobs</Label>
-                  <p className="text-sm">{selectedProvider.completedJobs}</p>
+                  <Label className="text-sm font-medium">Review Count</Label>
+                  <p className="text-sm">{selectedProvider.reviewCount}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium">Response Time</Label>
-                  <p className="text-sm">{selectedProvider.responseTime}</p>
+                  <Label className="text-sm font-medium">Years Experience</Label>
+                  <p className="text-sm">{selectedProvider.yearsExperience}</p>
                 </div>
               </div>
 
