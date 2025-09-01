@@ -40,25 +40,21 @@ export default function ProviderCard({ provider, onClick }: ProviderCardProps) {
     >
       <CardContent className="p-6">
         <div className="flex gap-4 mb-4">
-          <div className="flex-shrink-0">
-            <img 
-              src={
-                provider.profileImage 
-                  ? provider.profileImage.startsWith('/objects/')
+          {provider.profileImage && (
+            <div className="flex-shrink-0">
+              <img 
+                src={
+                  provider.profileImage.startsWith('/objects/')
                     ? provider.profileImage
                     : provider.profileImage.startsWith('http')
                     ? provider.profileImage
                     : `/public-objects/${provider.profileImage}`
-                  : `https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=170&h=170`
-              } 
-              alt={`${provider.name} profile`} 
-              className="w-[170px] h-[170px] object-cover rounded-full"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.src = `https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=170&h=170`;
-              }}
-            />
-          </div>
+                } 
+                alt={`${provider.name} profile`} 
+                className="w-[170px] h-[170px] object-cover rounded-full"
+              />
+            </div>
+          )}
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between mb-3">
               <div className="flex-1">
