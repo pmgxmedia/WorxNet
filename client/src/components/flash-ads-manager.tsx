@@ -150,7 +150,13 @@ export default function FlashAdsManager() {
   const startCreate = () => {
     setIsCreating(true);
     setEditingAd(null);
-    resetForm();
+    setFormData({
+      title: "",
+      subtitle: "",
+      isActive: true,
+      priority: 1,
+      displayDuration: 3000,
+    });
   };
 
   if (isLoading) {
