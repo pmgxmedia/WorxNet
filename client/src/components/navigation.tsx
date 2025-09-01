@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Shield, Menu, ChevronDown, Video, Key, Network, Wifi, Tv } from "lucide-react";
+import logoImage from "@assets/generated_images/WorxNet_network_hexagon_logo_512c2765.png";
 
 export default function Navigation() {
   const [location] = useLocation();
@@ -64,8 +65,12 @@ export default function Navigation() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           <Link href="/" className="flex items-center space-x-2" data-testid="logo-link">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Shield className="text-primary-foreground text-sm" />
+            <div className="w-8 h-8 flex items-center justify-center">
+              <img 
+                src={logoImage} 
+                alt="WorxNet Logo" 
+                className="w-8 h-8 object-contain"
+              />
             </div>
             <span className="text-xl font-bold text-primary">WorxNet</span>
           </Link>
