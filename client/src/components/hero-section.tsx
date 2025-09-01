@@ -27,7 +27,7 @@ export default function HeroSection() {
       <div className="max-w-7xl mx-auto text-center">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-4xl md:text-6xl font-bold leading-tight mt-[8px] mb-[8px]" style={{color: '#00c2e0'}}>
-            Find <span className="text-accent">Verified</span> Technical Experts You Can Trust
+            Find <span style={{color: '#e3bece'}}>Verified</span> Technical Experts You Can Trust
           </h1>
           <p className="text-xl md:text-2xl mb-8 leading-relaxed" style={{color: '#0c1c5a'}}>
             End the worry of hiring unverified technicians. Access South Africa's most trusted network of certified CCTV, security, and networking specialists.
