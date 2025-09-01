@@ -5,7 +5,7 @@ export default function WhatsAppChat() {
   const [isOpen, setIsOpen] = useState(false);
   
   // WhatsApp business number for the platform
-  const whatsappNumber = "+27123456789"; // Replace with actual platform WhatsApp number
+  const whatsappNumber = "+27751150609";
   const message = "Hi! I'm interested in finding a verified service provider through WorxNet.";
   
   const openWhatsApp = () => {
