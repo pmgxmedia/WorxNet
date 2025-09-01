@@ -6,7 +6,8 @@ import {
   insertAdminUserSchema, 
   insertCustomerEnquirySchema, 
   insertProviderApplicationSchema,
-  insertServiceProviderSchema 
+  insertServiceProviderSchema,
+  insertFlashAdSchema
 } from "@shared/schema";
 
 export function registerAdminRoutes(app: Express) {
@@ -377,6 +378,81 @@ export function registerAdminRoutes(app: Express) {
     } catch (error) {
       console.error("Get stats error:", error);
       res.status(500).json({ message: "Failed to fetch statistics" });
+    }
+  });
+
+  // Flash Ads Management Routes
+  app.get("/api/admin/flash-ads", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const flashAds = await storage.getAllFlashAds();
+      res.json(flashAds);
+    } catch (error) {
+      console.error("Get flash ads error:", error);
+      res.status(500).json({ message: "Failed to fetch flash ads" });
+    }
+  });
+
+  app.get("/api/admin/flash-ads/:id", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const flashAd = await storage.getFlashAdById(id);
+      
+      if (!flashAd) {
+        return res.status(404).json({ message: "Flash ad not found" });
+      }
+      
+      res.json(flashAd);
+    } catch (error) {
+      console.error("Get flash ad error:", error);
+      res.status(500).json({ message: "Failed to fetch flash ad" });
+    }
+  });
+
+  app.post("/api/admin/flash-ads", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const flashAdData = insertFlashAdSchema.parse({
+        ...req.body,
+        createdBy: req.admin?.id
+      });
+      const newFlashAd = await storage.createFlashAd(flashAdData);
+      res.status(201).json(newFlashAd);
+    } catch (error) {
+      console.error("Create flash ad error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create flash ad" });
+    }
+  });
+
+  app.put("/api/admin/flash-ads/:id", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const updates = insertFlashAdSchema.partial().parse(req.body);
+      const updatedFlashAd = await storage.updateFlashAd(id, updates);
+      res.json(updatedFlashAd);
+    } catch (error) {
+      console.error("Update flash ad error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update flash ad" });
+    }
+  });
+
+  app.delete("/api/admin/flash-ads/:id", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteFlashAd(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Flash ad not found" });
+      }
+      
+      res.json({ message: "Flash ad deleted successfully" });
+    } catch (error) {
+      console.error("Delete flash ad error:", error);
+      res.status(500).json({ message: "Failed to delete flash ad" });
     }
   });
 }

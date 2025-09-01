@@ -16,6 +16,7 @@ import { queryClient } from "@/lib/queryClient";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import FlashAdsManager from "@/components/flash-ads-manager";
 import type { UploadResult } from "@uppy/core";
 import { insertProviderApplicationSchema, insertServiceProviderSchema } from "@shared/schema";
 import { z } from "zod";
@@ -538,10 +539,11 @@ export default function Admin() {
 
       <div className="container mx-auto px-4 py-8">
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="overview" data-testid="overview-tab">Overview</TabsTrigger>
             <TabsTrigger value="applications" data-testid="applications-tab">Applications</TabsTrigger>
             <TabsTrigger value="providers" data-testid="providers-tab">Providers</TabsTrigger>
+            <TabsTrigger value="flash-ads" data-testid="flash-ads-tab">Flash Ads</TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
@@ -841,6 +843,11 @@ export default function Admin() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* Flash Ads Tab */}
+          <TabsContent value="flash-ads" className="space-y-6">
+            <FlashAdsManager />
           </TabsContent>
         </Tabs>
       </div>

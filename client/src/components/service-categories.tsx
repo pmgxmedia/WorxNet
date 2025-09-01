@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Video, Shield, Key, Network, Wifi, Tv } from "lucide-react";
 import { ArrowRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import FlashContent from "./flash-content";
 
 const baseServiceCategories = [
   {
@@ -77,12 +78,7 @@ export default function ServiceCategories() {
   return (
     <section id="services" className="py-16 px-4 bg-muted/30">
       <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Expert Services Available</h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            From residential security to enterprise networking, find verified specialists for all your technical needs.
-          </p>
-        </div>
+        <FlashContent />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {serviceCategories.map((category) => {

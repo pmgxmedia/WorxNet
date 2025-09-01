@@ -150,6 +150,19 @@ export const providerApplications = pgTable("provider_applications", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Flash ads table for animated content in service categories section
+export const flashAds = pgTable("flash_ads", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  subtitle: text("subtitle").notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  priority: integer("priority").notNull().default(1), // 1 = highest priority
+  displayDuration: integer("display_duration").notNull().default(3000), // milliseconds
+  createdBy: varchar("created_by").notNull().references(() => adminUsers.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations
 export const customerEnquiriesRelations = relations(customerEnquiries, ({ one }) => ({
   assignedProvider: one(serviceProviders, {
@@ -161,6 +174,13 @@ export const customerEnquiriesRelations = relations(customerEnquiries, ({ one })
 export const providerApplicationsRelations = relations(providerApplications, ({ one }) => ({
   reviewedByAdmin: one(adminUsers, {
     fields: [providerApplications.reviewedBy],
+    references: [adminUsers.id],
+  }),
+}));
+
+export const flashAdsRelations = relations(flashAds, ({ one }) => ({
+  createdByAdmin: one(adminUsers, {
+    fields: [flashAds.createdBy],
     references: [adminUsers.id],
   }),
 }));
@@ -203,6 +223,12 @@ export const insertProviderApplicationSchema = createInsertSchema(providerApplic
   reviewedAt: true,
 });
 
+export const insertFlashAdSchema = createInsertSchema(flashAds).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertServiceProvider = z.infer<typeof insertServiceProviderSchema>;
@@ -226,3 +252,5 @@ export const providerEnquiryResponseSchema = z.object({
 export type ProviderEnquiryResponse = z.infer<typeof providerEnquiryResponseSchema>;
 export type InsertProviderApplication = z.infer<typeof insertProviderApplicationSchema>;
 export type ProviderApplication = typeof providerApplications.$inferSelect;
+export type InsertFlashAd = z.infer<typeof insertFlashAdSchema>;
+export type FlashAd = typeof flashAds.$inferSelect;

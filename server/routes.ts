@@ -207,6 +207,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Flash ads endpoints (public read access)
+  app.get("/api/flash-ads", async (req, res) => {
+    try {
+      const flashAds = await storage.getActiveFlashAds();
+      res.json(flashAds);
+    } catch (error) {
+      console.error("Error fetching flash ads:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Register admin routes
   registerAdminRoutes(app);
 

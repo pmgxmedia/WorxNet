@@ -9,11 +9,14 @@ import {
   InsertCustomerEnquiry,
   ProviderApplication,
   InsertProviderApplication,
+  FlashAd,
+  InsertFlashAd,
   serviceProviders,
   serviceCategories,
   adminUsers,
   customerEnquiries,
-  providerApplications
+  providerApplications,
+  flashAds
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, like, and, or } from "drizzle-orm";
@@ -66,6 +69,14 @@ export interface IStorage {
   createProviderApplication(application: InsertProviderApplication): Promise<ProviderApplication>;
   reviewProviderApplication(id: string, status: string, adminId: string, adminNotes?: string): Promise<ProviderApplication>;
   approveProviderApplication(id: string, adminId: string): Promise<ServiceProvider>;
+  
+  // Flash ads operations
+  getActiveFlashAds(): Promise<FlashAd[]>;
+  getAllFlashAds(): Promise<FlashAd[]>;
+  getFlashAdById(id: string): Promise<FlashAd | undefined>;
+  createFlashAd(flashAd: InsertFlashAd): Promise<FlashAd>;
+  updateFlashAd(id: string, updates: Partial<InsertFlashAd>): Promise<FlashAd>;
+  deleteFlashAd(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -385,6 +396,50 @@ export class DatabaseStorage implements IStorage {
     await this.reviewProviderApplication(id, "approved", adminId, "Application approved and provider created");
 
     return provider;
+  }
+
+  // Flash ads operations
+  async getActiveFlashAds(): Promise<FlashAd[]> {
+    return await db.select()
+      .from(flashAds)
+      .where(eq(flashAds.isActive, true))
+      .orderBy(asc(flashAds.priority), desc(flashAds.createdAt));
+  }
+
+  async getAllFlashAds(): Promise<FlashAd[]> {
+    return await db.select()
+      .from(flashAds)
+      .orderBy(asc(flashAds.priority), desc(flashAds.createdAt));
+  }
+
+  async getFlashAdById(id: string): Promise<FlashAd | undefined> {
+    const [flashAd] = await db.select().from(flashAds).where(eq(flashAds.id, id));
+    return flashAd;
+  }
+
+  async createFlashAd(flashAdData: InsertFlashAd): Promise<FlashAd> {
+    const [flashAd] = await db
+      .insert(flashAds)
+      .values(flashAdData as any)
+      .returning();
+    return flashAd;
+  }
+
+  async updateFlashAd(id: string, updates: Partial<InsertFlashAd>): Promise<FlashAd> {
+    const [flashAd] = await db
+      .update(flashAds)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(flashAds.id, id))
+      .returning();
+    return flashAd;
+  }
+
+  async deleteFlashAd(id: string): Promise<boolean> {
+    const result = await db.delete(flashAds).where(eq(flashAds.id, id));
+    return result.rowCount !== null && result.rowCount > 0;
   }
 }
 
