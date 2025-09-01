@@ -178,14 +178,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const { imageURL } = req.body;
       
-      if (!imageURL) {
-        return res.status(400).json({ error: "imageURL is required" });
-      }
-
-      const objectStorageService = new ObjectStorageService();
-      const objectPath = objectStorageService.normalizeObjectEntityPath(imageURL);
+      let objectPath = null;
       
-      // Update provider with image path
+      if (imageURL && imageURL.trim() !== "") {
+        const objectStorageService = new ObjectStorageService();
+        objectPath = objectStorageService.normalizeObjectEntityPath(imageURL);
+      }
+      
+      // Update provider with image path (or null to clear)
       await storage.updateProvider(id, { profileImage: objectPath });
       
       res.json({ objectPath });

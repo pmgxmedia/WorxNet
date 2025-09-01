@@ -53,6 +53,10 @@ export default function ProviderCard({ provider, onClick }: ProviderCardProps) {
               } 
               alt={`${provider.name} profile`} 
               className="w-[170px] h-[170px] object-cover rounded-full"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.src = `https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=170&h=170`;
+              }}
             />
           </div>
           <div className="flex-1 min-w-0">
