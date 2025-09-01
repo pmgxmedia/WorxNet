@@ -9,6 +9,7 @@ import {
   insertServiceProviderSchema,
   insertFlashAdSchema
 } from "@shared/schema";
+import { ObjectStorageService } from "./objectStorage";
 
 export function registerAdminRoutes(app: Express) {
   // Admin Authentication Routes
@@ -453,6 +454,45 @@ export function registerAdminRoutes(app: Express) {
     } catch (error) {
       console.error("Delete flash ad error:", error);
       res.status(500).json({ message: "Failed to delete flash ad" });
+    }
+  });
+
+  // Flash Ad Image Upload Routes
+  app.post("/api/admin/flash-ads/upload", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Flash ad image upload URL error:", error);
+      res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  app.put("/api/admin/flash-ads/:id/image", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const { imageURL } = req.body;
+
+      if (!imageURL) {
+        return res.status(400).json({ message: "Image URL is required" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        imageURL,
+        {
+          owner: req.admin?.id!,
+          visibility: "public", // Flash ad images are public
+        },
+      );
+
+      // Update the flash ad with the image path
+      const updatedFlashAd = await storage.updateFlashAd(id, { imageUrl: objectPath });
+      res.json(updatedFlashAd);
+    } catch (error) {
+      console.error("Flash ad image update error:", error);
+      res.status(500).json({ message: "Failed to update flash ad image" });
     }
   });
 }

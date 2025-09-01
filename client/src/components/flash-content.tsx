@@ -59,6 +59,18 @@ export default function FlashContent({ className = "" }: FlashContentProps) {
       } ${className}`}
       data-testid="flash-content"
     >
+      {/* Flash ad image */}
+      {currentAd.imageUrl && (
+        <div className="mb-6">
+          <img 
+            src={currentAd.imageUrl} 
+            alt={currentAd.title}
+            className="w-full max-w-md mx-auto h-48 object-cover rounded-lg border shadow-lg transition-all duration-500"
+            data-testid="flash-image"
+          />
+        </div>
+      )}
+      
       <h2 
         className="text-3xl md:text-4xl font-bold mb-4 bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent animate-pulse"
         data-testid="flash-title"

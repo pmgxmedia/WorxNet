@@ -8,10 +8,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Edit, Trash2, Save, X, Eye } from "lucide-react";
+import { Plus, Edit, Trash2, Save, X, Eye, Upload, Image } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { FlashAd, InsertFlashAd } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 interface FlashAdForm extends Omit<InsertFlashAd, 'createdBy'> {}
 
@@ -25,10 +27,12 @@ export default function FlashAdsManager() {
   const [formData, setFormData] = useState<FlashAdForm>({
     title: "",
     subtitle: "",
+    imageUrl: "",
     isActive: true,
     priority: 1,
     displayDuration: 3000,
   });
+  const [isUploading, setIsUploading] = useState(false);
 
   const { data: flashAds = [], isLoading } = useQuery<FlashAd[]>({
     queryKey: ["/api/admin/flash-ads"],
@@ -110,6 +114,7 @@ export default function FlashAdsManager() {
     setFormData({
       title: "",
       subtitle: "",
+      imageUrl: "",
       isActive: true,
       priority: 1,
       displayDuration: 3000,
@@ -140,6 +145,7 @@ export default function FlashAdsManager() {
     setFormData({
       title: ad.title,
       subtitle: ad.subtitle,
+      imageUrl: ad.imageUrl || "",
       isActive: ad.isActive,
       priority: ad.priority,
       displayDuration: ad.displayDuration,
@@ -153,10 +159,42 @@ export default function FlashAdsManager() {
     setFormData({
       title: "",
       subtitle: "",
+      imageUrl: "",
       isActive: true,
       priority: 1,
       displayDuration: 3000,
     });
+  };
+
+  // Image upload handlers
+  const handleGetUploadParameters = async () => {
+    const response = await fetch("/api/admin/flash-ads/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    if (!response.ok) throw new Error("Failed to get upload URL");
+    const { uploadURL } = await response.json();
+    return {
+      method: "PUT" as const,
+      url: uploadURL,
+    };
+  };
+
+  const handleImageUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadedFile = result.successful[0];
+      const imageURL = uploadedFile.uploadURL;
+      setFormData(prev => ({ ...prev, imageUrl: imageURL }));
+      
+      toast({
+        title: "Success",
+        description: "Image uploaded successfully",
+      });
+    }
+  };
+
+  const removeImage = () => {
+    setFormData(prev => ({ ...prev, imageUrl: "" }));
   };
 
   if (isLoading) {
@@ -224,6 +262,46 @@ export default function FlashAdsManager() {
                     data-testid="input-flash-subtitle"
                   />
                 </div>
+
+                {/* Image Upload Section */}
+                <div className="space-y-2 md:col-span-2">
+                  <Label>Flash Ad Image (Optional)</Label>
+                  <div className="space-y-2">
+                    {formData.imageUrl ? (
+                      <div className="relative">
+                        <img 
+                          src={formData.imageUrl} 
+                          alt="Flash ad preview" 
+                          className="w-full h-32 object-cover rounded-lg border"
+                        />
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          className="absolute top-2 right-2"
+                          onClick={removeImage}
+                          data-testid="button-remove-image"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <ObjectUploader
+                        maxNumberOfFiles={1}
+                        maxFileSize={10485760}
+                        onGetUploadParameters={handleGetUploadParameters}
+                        onComplete={handleImageUploadComplete}
+                        buttonClassName="w-full"
+                      >
+                        <Upload className="w-4 h-4 mr-2" />
+                        Upload Image
+                      </ObjectUploader>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      Upload an image to display with your flash ad (max 10MB)
+                    </p>
+                  </div>
+                </div>
                 
                 <div className="flex items-center space-x-2">
                   <Switch
@@ -278,18 +356,28 @@ export default function FlashAdsManager() {
                   className="flex items-center justify-between p-4 border rounded-lg"
                   data-testid={`flash-ad-${ad.id}`}
                 >
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-2 mb-2">
-                      <h4 className="font-semibold">{ad.title}</h4>
-                      <Badge variant={ad.isActive ? "default" : "secondary"}>
-                        {ad.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                      <Badge variant="outline">Priority: {ad.priority}</Badge>
+                  <div className="flex items-center space-x-4 flex-1">
+                    {ad.imageUrl && (
+                      <img 
+                        src={ad.imageUrl} 
+                        alt={ad.title}
+                        className="w-16 h-16 object-cover rounded-lg border"
+                      />
+                    )}
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <h4 className="font-semibold">{ad.title}</h4>
+                        <Badge variant={ad.isActive ? "default" : "secondary"}>
+                          {ad.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                        <Badge variant="outline">Priority: {ad.priority}</Badge>
+                        {ad.imageUrl && <Badge variant="outline"><Image className="w-3 h-3 mr-1" />Image</Badge>}
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">{ad.subtitle}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Duration: {ad.displayDuration}ms | Created: {new Date(ad.createdAt).toLocaleDateString()}
+                      </p>
                     </div>
-                    <p className="text-sm text-muted-foreground mb-2">{ad.subtitle}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Duration: {ad.displayDuration}ms | Created: {new Date(ad.createdAt).toLocaleDateString()}
-                    </p>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Dialog>
@@ -303,6 +391,13 @@ export default function FlashAdsManager() {
                           <DialogTitle>Flash Ad Preview</DialogTitle>
                         </DialogHeader>
                         <div className="text-center p-8 bg-muted/30 rounded-lg">
+                          {ad.imageUrl && (
+                            <img 
+                              src={ad.imageUrl} 
+                              alt={ad.title}
+                              className="w-full max-w-md mx-auto h-48 object-cover rounded-lg border mb-4"
+                            />
+                          )}
                           <h2 className="text-3xl font-bold mb-4 bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
                             {ad.title}
                           </h2>

@@ -155,6 +155,7 @@ export const flashAds = pgTable("flash_ads", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   subtitle: text("subtitle").notNull(),
+  imageUrl: text("image_url"), // Optional image for flash ad
   isActive: boolean("is_active").notNull().default(true),
   priority: integer("priority").notNull().default(1), // 1 = highest priority
   displayDuration: integer("display_duration").notNull().default(3000), // milliseconds
