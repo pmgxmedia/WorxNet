@@ -94,7 +94,7 @@ export default function ServiceCategories() {
                 onClick={() => handleCategoryClick(category.id)}
                 data-testid={`service-category-${category.id}`}
               >
-                <CardContent className="p-6">
+                <CardContent className="p-6 bg-[#ede7c7]">
                   <div className="text-accent text-3xl mb-4">
                     <IconComponent className="w-8 h-8" />
                   </div>
