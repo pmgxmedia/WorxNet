@@ -2,14 +2,14 @@ import { useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Video, Shield, Key, Network, Wifi, Tv } from "lucide-react";
 import { ArrowRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
-const serviceCategories = [
+const baseServiceCategories = [
   {
     id: "cctv",
     name: "CCTV Installations & Repairs",
     description: "Professional security camera installation, maintenance, and monitoring systems",
     icon: Video,
-    providerCount: 120,
     slug: "cctv-installations-repairs"
   },
   {
@@ -17,7 +17,6 @@ const serviceCategories = [
     name: "Alarm Systems",
     description: "Advanced alarm installations, monitoring, and emergency response systems",
     icon: Shield,
-    providerCount: 95,
     slug: "alarm-systems"
   },
   {
@@ -25,7 +24,6 @@ const serviceCategories = [
     name: "Access Control",
     description: "Smart locks, keycard systems, and biometric access solutions",
     icon: Key,
-    providerCount: 75,
     slug: "access-control"
   },
   {
@@ -33,7 +31,6 @@ const serviceCategories = [
     name: "Network Infrastructure",
     description: "Enterprise networking, server setup, and IT infrastructure solutions",
     icon: Network,
-    providerCount: 110,
     slug: "network-infrastructure"
   },
   {
@@ -41,7 +38,6 @@ const serviceCategories = [
     name: "Wi-Fi & Internet Solutions",
     description: "Wireless network setup, optimization, and connectivity solutions",
     icon: Wifi,
-    providerCount: 140,
     slug: "wifi-internet-solutions"
   },
   {
@@ -49,13 +45,30 @@ const serviceCategories = [
     name: "NDI Networks",
     description: "Professional video over IP networking and broadcast solutions",
     icon: Tv,
-    providerCount: 45,
     slug: "ndi-networks"
   }
 ];
 
 export default function ServiceCategories() {
   const [, setLocation] = useLocation();
+
+  // Fetch real service statistics
+  const { data: serviceStats, isLoading } = useQuery({
+    queryKey: ['/api/service-stats'],
+    queryFn: async () => {
+      const response = await fetch('/api/service-stats');
+      if (!response.ok) {
+        throw new Error('Failed to fetch service statistics');
+      }
+      return await response.json();
+    },
+  });
+
+  // Combine base categories with real provider counts
+  const serviceCategories = baseServiceCategories.map(category => ({
+    ...category,
+    providerCount: serviceStats?.[category.id as keyof typeof serviceStats] || 0
+  }));
 
   const handleCategoryClick = (serviceId: string) => {
     setLocation(`/providers?serviceType=${serviceId}`);

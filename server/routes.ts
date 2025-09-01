@@ -95,6 +95,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get service category statistics with real provider counts
+  app.get("/api/service-stats", async (req, res) => {
+    try {
+      const allProviders = await storage.getProviders(); // Only approved providers for public stats
+      
+      const serviceStats = {
+        cctv: 0,
+        alarms: 0,
+        access: 0,
+        network: 0,
+        wifi: 0,
+        ndi: 0
+      };
+
+      // Count providers for each service type
+      allProviders.forEach(provider => {
+        if (provider.services && Array.isArray(provider.services)) {
+          provider.services.forEach(service => {
+            const serviceId = service.toLowerCase();
+            if (serviceId.includes('cctv') || serviceId.includes('camera')) {
+              serviceStats.cctv++;
+            }
+            if (serviceId.includes('alarm') || serviceId.includes('security')) {
+              serviceStats.alarms++;
+            }
+            if (serviceId.includes('access') || serviceId.includes('control')) {
+              serviceStats.access++;
+            }
+            if (serviceId.includes('network') || serviceId.includes('infrastructure')) {
+              serviceStats.network++;
+            }
+            if (serviceId.includes('wifi') || serviceId.includes('wireless') || serviceId.includes('internet')) {
+              serviceStats.wifi++;
+            }
+            if (serviceId.includes('ndi') || serviceId.includes('broadcast')) {
+              serviceStats.ndi++;
+            }
+          });
+        }
+      });
+      
+      res.json(serviceStats);
+    } catch (error) {
+      console.error("Service stats error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Object storage endpoints for file uploads
   app.post("/api/objects/upload", async (req, res) => {
     try {
