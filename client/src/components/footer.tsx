@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { Shield, Facebook, Twitter, Linkedin } from "lucide-react";
+import logoImage from "@assets/generated_images/WorxNet_network_hexagon_logo_512c2765.png";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -49,8 +50,12 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
             <Link href="/" className="flex items-center space-x-2 mb-4">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <Shield className="text-primary-foreground text-sm" />
+              <div className="w-8 h-8 flex items-center justify-center">
+                <img 
+                  src={logoImage} 
+                  alt="WorxNet Logo" 
+                  className="w-8 h-8 object-contain"
+                />
               </div>
               <span className="text-xl font-bold text-primary">WorxNet</span>
             </Link>
