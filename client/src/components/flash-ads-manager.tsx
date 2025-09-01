@@ -40,13 +40,10 @@ export default function FlashAdsManager() {
 
   const createMutation = useMutation({
     mutationFn: async (data: FlashAdForm) => {
-      const response = await fetch("/api/admin/flash-ads", {
+      return await apiRequest("/api/admin/flash-ads", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error("Failed to create flash ad");
-      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/flash-ads"] });
@@ -65,13 +62,10 @@ export default function FlashAdsManager() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<FlashAdForm> }) => {
-      const response = await fetch(`/api/admin/flash-ads/${id}`, {
+      return await apiRequest(`/api/admin/flash-ads/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error("Failed to update flash ad");
-      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/flash-ads"] });
@@ -90,11 +84,9 @@ export default function FlashAdsManager() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/admin/flash-ads/${id}`, {
+      return await apiRequest(`/api/admin/flash-ads/${id}`, {
         method: "DELETE",
       });
-      if (!response.ok) throw new Error("Failed to delete flash ad");
-      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/flash-ads"] });
@@ -168,15 +160,12 @@ export default function FlashAdsManager() {
 
   // Image upload handlers
   const handleGetUploadParameters = async () => {
-    const response = await fetch("/api/admin/flash-ads/upload", {
+    const data = await apiRequest("/api/admin/flash-ads/upload", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
     });
-    if (!response.ok) throw new Error("Failed to get upload URL");
-    const { uploadURL } = await response.json();
     return {
       method: "PUT" as const,
-      url: uploadURL,
+      url: data.uploadURL,
     };
   };
 
