@@ -149,6 +149,37 @@ export class DatabaseStorage implements IStorage {
     return provider;
   }
 
+  async getProviderByPhone(phone: string): Promise<ServiceProvider | undefined> {
+    const [provider] = await db.select().from(serviceProviders).where(eq(serviceProviders.phone, phone));
+    return provider;
+  }
+
+  async checkEmailUniqueness(email: string): Promise<boolean> {
+    // Check in both existing providers and pending applications
+    const existingProvider = await this.getProviderByEmail(email);
+    if (existingProvider) return false;
+
+    const [existingApplication] = await db
+      .select()
+      .from(providerApplications)
+      .where(eq(providerApplications.email, email));
+    
+    return !existingApplication;
+  }
+
+  async checkPhoneUniqueness(phone: string): Promise<boolean> {
+    // Check in both existing providers and pending applications
+    const existingProvider = await this.getProviderByPhone(phone);
+    if (existingProvider) return false;
+
+    const [existingApplication] = await db
+      .select()
+      .from(providerApplications)
+      .where(eq(providerApplications.phone, phone));
+    
+    return !existingApplication;
+  }
+
   async createProvider(providerData: InsertServiceProvider): Promise<ServiceProvider> {
     const [provider] = await db
       .insert(serviceProviders)

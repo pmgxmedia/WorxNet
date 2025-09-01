@@ -342,6 +342,25 @@ export function registerAdminRoutes(app: Express) {
   app.post("/api/provider-applications", async (req, res) => {
     try {
       const applicationData = insertProviderApplicationSchema.parse(req.body);
+      
+      // Validate email uniqueness
+      const isEmailUnique = await storage.checkEmailUniqueness(applicationData.email);
+      if (!isEmailUnique) {
+        return res.status(400).json({ 
+          message: "Email address is already registered", 
+          field: "email" 
+        });
+      }
+
+      // Validate phone uniqueness
+      const isPhoneUnique = await storage.checkPhoneUniqueness(applicationData.phone);
+      if (!isPhoneUnique) {
+        return res.status(400).json({ 
+          message: "Phone number is already registered", 
+          field: "phone" 
+        });
+      }
+
       const newApplication = await storage.createProviderApplication(applicationData);
       res.status(201).json(newApplication);
     } catch (error) {
