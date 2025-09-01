@@ -457,6 +457,18 @@ export function registerAdminRoutes(app: Express) {
     }
   });
 
+  // Admin Image Upload Routes
+  app.post("/api/admin/objects/upload", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Admin image upload URL error:", error);
+      res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
   // Flash Ad Image Upload Routes
   app.post("/api/admin/flash-ads/upload", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
     try {
@@ -466,6 +478,31 @@ export function registerAdminRoutes(app: Express) {
     } catch (error) {
       console.error("Flash ad image upload URL error:", error);
       res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  // Process uploaded profile image
+  app.post("/api/admin/process-image", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { uploadURL } = req.body;
+
+      if (!uploadURL) {
+        return res.status(400).json({ message: "Upload URL is required" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        uploadURL,
+        {
+          owner: req.admin?.id!,
+          visibility: "public", // Profile images should be public
+        },
+      );
+
+      res.json({ objectPath });
+    } catch (error) {
+      console.error("Image processing error:", error);
+      res.status(500).json({ message: "Failed to process image" });
     }
   });
 

@@ -1159,8 +1159,19 @@ export default function Admin() {
                       maxNumberOfFiles={1}
                       maxFileSize={5242880}
                       onGetUploadParameters={async () => {
-                        const response = await fetch('/api/objects/upload', {
+                        const headers: Record<string, string> = {
+                          "Content-Type": "application/json",
+                        };
+                        
+                        const token = localStorage.getItem("adminToken");
+                        if (token) {
+                          headers["Authorization"] = `Bearer ${token}`;
+                        }
+
+                        const response = await fetch('/api/admin/objects/upload', {
                           method: 'POST',
+                          headers,
+                          credentials: 'include',
                         });
                         const { uploadURL } = await response.json();
                         return {
@@ -1168,10 +1179,47 @@ export default function Admin() {
                           url: uploadURL,
                         };
                       }}
-                      onComplete={(result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+                      onComplete={async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
                         if (result.successful && result.successful.length > 0) {
                           const uploadedFile = result.successful[0];
-                          setUploadedImageURL(uploadedFile.uploadURL as string);
+                          const uploadURL = uploadedFile.uploadURL as string;
+                          
+                          try {
+                            // Process the uploaded image to set proper ACL and get object path
+                            const headers: Record<string, string> = {
+                              "Content-Type": "application/json",
+                            };
+                            
+                            const token = localStorage.getItem("adminToken");
+                            if (token) {
+                              headers["Authorization"] = `Bearer ${token}`;
+                            }
+
+                            const processResponse = await fetch('/api/admin/process-image', {
+                              method: 'POST',
+                              headers,
+                              credentials: 'include',
+                              body: JSON.stringify({ uploadURL }),
+                            });
+                            
+                            if (processResponse.ok) {
+                              const { objectPath } = await processResponse.json();
+                              setUploadedImageURL(objectPath);
+                              toast({
+                                title: "Image Uploaded",
+                                description: "Profile image uploaded successfully.",
+                              });
+                            } else {
+                              throw new Error('Failed to process image');
+                            }
+                          } catch (error) {
+                            console.error('Error processing image:', error);
+                            toast({
+                              title: "Upload Error",
+                              description: "Failed to process uploaded image.",
+                              variant: "destructive",
+                            });
+                          }
                         }
                       }}
                       buttonClassName="w-full"
