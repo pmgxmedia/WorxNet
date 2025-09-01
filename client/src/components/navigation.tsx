@@ -51,7 +51,7 @@ export default function Navigation() {
   const navigationItems = [
     { href: "/", label: "Home" },
     { href: "/providers", label: "Find Providers" },
-    { href: "#about", label: "About" },
+    { href: "/about", label: "About" },
   ];
 
   const isActive = (href: string) => {
