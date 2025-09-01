@@ -41,7 +41,8 @@ import {
   UserX,
   UserCheck2,
   CheckCircle,
-  XCircle
+  XCircle,
+  RefreshCw
 } from "lucide-react";
 
 const loginSchema = z.object({
@@ -257,8 +258,9 @@ export default function Admin() {
         headers["Authorization"] = `Bearer ${token}`;
       }
 
-      const response = await fetch(`/api/admin/applications/${id}`, {
-        method: "PATCH",
+      // Use the correct endpoint for updating application status
+      const response = await fetch(`/api/admin/applications/${id}/review`, {
+        method: "PUT",
         headers,
         credentials: "include",
         body: JSON.stringify({ status, adminNotes: notes }),
@@ -283,6 +285,49 @@ export default function Admin() {
     onError: (error) => {
       toast({
         title: "Update Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const approveApplicationMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      
+      const token = localStorage.getItem("adminToken");
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
+      const response = await fetch(`/api/admin/applications/${id}/approve`, {
+        method: "POST",
+        headers,
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Approval failed" }));
+        throw new Error(errorData.message || "Failed to approve application");
+      }
+
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/applications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/providers"] });
+      setSelectedApplication(null);
+      toast({
+        title: "Application Approved",
+        description: "The application has been approved and a new provider has been created.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Approval Failed",
         description: error.message,
         variant: "destructive",
       });
@@ -969,41 +1014,88 @@ export default function Admin() {
               </div>
 
               {/* Actions */}
-              {selectedApplication.status === "pending" && (
-                <div className="flex gap-2 pt-4 border-t">
+              <div className="flex gap-2 pt-4 border-t">
+                {selectedApplication.status === "pending" && (
+                  <>
+                    <Button
+                      onClick={() => {
+                        approveApplicationMutation.mutate(selectedApplication.id);
+                      }}
+                      disabled={approveApplicationMutation.isPending}
+                      data-testid="approve-application-button"
+                    >
+                      <Check className="w-4 h-4 mr-2" />
+                      {approveApplicationMutation.isPending ? "Approving..." : "Approve"}
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      onClick={() => {
+                        const notes = (document.getElementById("adminNotes") as HTMLTextAreaElement)?.value;
+                        updateApplicationMutation.mutate({
+                          id: selectedApplication.id,
+                          status: "rejected",
+                          notes
+                        });
+                      }}
+                      disabled={updateApplicationMutation.isPending}
+                      data-testid="reject-application-button"
+                    >
+                      <X className="w-4 h-4 mr-2" />
+                      {updateApplicationMutation.isPending ? "Rejecting..." : "Reject"}
+                    </Button>
+                  </>
+                )}
+                
+                {selectedApplication.status === "approved" && (
                   <Button
+                    variant="outline"
                     onClick={() => {
                       const notes = (document.getElementById("adminNotes") as HTMLTextAreaElement)?.value;
                       updateApplicationMutation.mutate({
                         id: selectedApplication.id,
-                        status: "approved",
-                        notes
+                        status: "pending",
+                        notes: notes || "Reset to pending for review"
                       });
                     }}
                     disabled={updateApplicationMutation.isPending}
-                    data-testid="approve-application-button"
+                    data-testid="reset-to-pending-button"
                   >
-                    <Check className="w-4 h-4 mr-2" />
-                    Approve
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Reset to Pending
                   </Button>
-                  <Button
-                    variant="destructive"
-                    onClick={() => {
-                      const notes = (document.getElementById("adminNotes") as HTMLTextAreaElement)?.value;
-                      updateApplicationMutation.mutate({
-                        id: selectedApplication.id,
-                        status: "rejected",
-                        notes
-                      });
-                    }}
-                    disabled={updateApplicationMutation.isPending}
-                    data-testid="reject-application-button"
-                  >
-                    <X className="w-4 h-4 mr-2" />
-                    Reject
-                  </Button>
-                </div>
-              )}
+                )}
+                
+                {selectedApplication.status === "rejected" && (
+                  <>
+                    <Button
+                      onClick={() => {
+                        approveApplicationMutation.mutate(selectedApplication.id);
+                      }}
+                      disabled={approveApplicationMutation.isPending}
+                      data-testid="approve-rejected-application-button"
+                    >
+                      <Check className="w-4 h-4 mr-2" />
+                      {approveApplicationMutation.isPending ? "Approving..." : "Approve"}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        const notes = (document.getElementById("adminNotes") as HTMLTextAreaElement)?.value;
+                        updateApplicationMutation.mutate({
+                          id: selectedApplication.id,
+                          status: "pending",
+                          notes: notes || "Reset to pending for review"
+                        });
+                      }}
+                      disabled={updateApplicationMutation.isPending}
+                      data-testid="reset-rejected-to-pending-button"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Reset to Pending
+                    </Button>
+                  </>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
