@@ -371,7 +371,7 @@ export class DatabaseStorage implements IStorage {
       location: application.location,
       province: application.province,
       services: application.services,
-      profileImage: null,
+      profileImage: application.profileImage,
       isVerified: true,
       isPremium: false,
       startingPrice: 1500, // Default starting price
