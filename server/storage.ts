@@ -23,12 +23,27 @@ import { eq, desc, asc, like, and, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
 
+// Helper function to calculate distance between two coordinates using Haversine formula
+function calculateDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371; // Earth's radius in kilometers
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.sin(dLng/2) * Math.sin(dLng/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c; // Distance in kilometers
+}
+
 export interface ProviderFilters {
   serviceType?: string;
   location?: string;
   rating?: number;
   verification?: string;
   search?: string;
+  userLat?: number;
+  userLng?: number;
   adminView?: boolean; // If true, show all providers; if false/undefined, only approved
 }
 
@@ -136,7 +151,25 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
-    return await query.orderBy(desc(serviceProviders.createdAt));
+    const results = await query.orderBy(desc(serviceProviders.createdAt));
+    
+    // If user location is provided, sort by distance
+    if (filters?.userLat && filters?.userLng) {
+      return results
+        .filter(provider => provider.latitude && provider.longitude) // Only include providers with coordinates
+        .map(provider => ({
+          ...provider,
+          distance: calculateDistance(
+            filters.userLat!,
+            filters.userLng!,
+            parseFloat(provider.latitude!),
+            parseFloat(provider.longitude!)
+          )
+        }))
+        .sort((a, b) => a.distance - b.distance); // Sort by distance (nearest first)
+    }
+    
+    return results;
   }
 
   async getProviderById(id: string): Promise<ServiceProvider | undefined> {

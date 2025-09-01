@@ -19,6 +19,8 @@ export default function Providers() {
     search: "",
   });
   const [page, setPage] = useState(1);
+  const [userLocation, setUserLocation] = useState<{lat: number, lng: number} | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = "Find Verified Service Providers - TechTrust SA";
@@ -28,8 +30,33 @@ export default function Providers() {
     }
   }, []);
 
+  // Get user location on component mount
+  useEffect(() => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          });
+          setLocationError(null);
+        },
+        (error) => {
+          console.warn("Geolocation error:", error.message);
+          setLocationError("Unable to detect location. Providers will be shown in default order.");
+        },
+        {
+          timeout: 10000,
+          enableHighAccuracy: false,
+        }
+      );
+    } else {
+      setLocationError("Geolocation not supported. Providers will be shown in default order.");
+    }
+  }, []);
+
   const { data: providers, isLoading } = useQuery({
-    queryKey: ['/api/providers', filters],
+    queryKey: ['/api/providers', filters, userLocation],
     queryFn: async () => {
       const searchParams = new URLSearchParams();
       
@@ -51,6 +78,12 @@ export default function Providers() {
       
       if (filters.search && filters.search.trim()) {
         searchParams.append('search', filters.search.trim());
+      }
+
+      // Add user location for distance-based sorting
+      if (userLocation) {
+        searchParams.append('userLat', userLocation.lat.toString());
+        searchParams.append('userLng', userLocation.lng.toString());
       }
       
       const url = `/api/providers${searchParams.toString() ? '?' + searchParams.toString() : ''}`;

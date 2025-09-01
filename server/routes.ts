@@ -9,7 +9,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all service providers with optional filtering
   app.get("/api/providers", async (req, res) => {
     try {
-      const { serviceType, location, rating, verification, search } = req.query;
+      const { serviceType, location, rating, verification, search, userLat, userLng } = req.query;
       
       const providers = await storage.getProviders({
         serviceType: serviceType as string,
@@ -17,6 +17,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         rating: rating ? parseInt(rating as string) : undefined,
         verification: verification as string,
         search: search as string,
+        userLat: userLat ? parseFloat(userLat as string) : undefined,
+        userLng: userLng ? parseFloat(userLng as string) : undefined,
       });
       
       res.json(providers);

@@ -16,6 +16,8 @@ export const serviceProviders = pgTable("service_providers", {
   description: text("description").notNull(),
   location: text("location").notNull(),
   province: text("province").notNull(),
+  latitude: decimal("latitude", { precision: 10, scale: 8 }),
+  longitude: decimal("longitude", { precision: 11, scale: 8 }),
   services: jsonb("services").notNull().$type<string[]>(),
   profileImage: text("profile_image"),
   rating: decimal("rating", { precision: 2, scale: 1 }).notNull().default("0.0"),
