@@ -57,6 +57,15 @@ export default function Dashboard() {
     providerNotes: "",
     status: "in_progress"
   });
+  const [profileForm, setProfileForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    location: "",
+    province: "",
+    services: [] as string[],
+    description: "",
+  });
 
   useEffect(() => {
     document.title = "Provider Dashboard - WorxNet";
@@ -78,6 +87,21 @@ export default function Dashboard() {
     enabled: isLoggedIn,
     retry: false,
   });
+
+  // Update profile form when provider data is loaded
+  useEffect(() => {
+    if (provider) {
+      setProfileForm({
+        name: provider.name || "",
+        email: provider.email || "",
+        phone: provider.phone || "",
+        location: provider.location || "",
+        province: provider.province || "",
+        services: provider.services || [],
+        description: provider.description || "",
+      });
+    }
+  }, [provider]);
 
   // Provider enquiries query
   const { data: enquiries, isLoading: enquiriesLoading, refetch: refetchEnquiries } = useQuery<CustomerEnquiry[]>({
@@ -187,6 +211,39 @@ export default function Dashboard() {
     },
   });
 
+  // Profile update mutation
+  const profileUpdateMutation = useMutation({
+    mutationFn: async (profileData: any) => {
+      const token = localStorage.getItem("providerToken");
+      const res = await fetch("/api/provider/profile", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify(profileData),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to update profile");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Profile Updated",
+        description: "Your business profile has been successfully updated",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/provider/me"] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update profile. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     loginMutation.mutate(loginData);
@@ -237,6 +294,18 @@ export default function Dashboard() {
         imageUploadMutation.mutate(uploadURL);
       }
     }
+  };
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    profileUpdateMutation.mutate(profileForm);
+  };
+
+  const handleProfileInputChange = (field: string, value: string | string[]) => {
+    setProfileForm(prev => ({
+      ...prev,
+      [field]: value
+    }));
   };
 
 
@@ -539,82 +608,120 @@ export default function Dashboard() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="businessName">Business Name</Label>
-                    <Input 
-                      id="businessName" 
-                      defaultValue={provider?.name || ''}
-                      data-testid="business-name-input"
-                    />
+                <form onSubmit={handleSaveProfile} className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="businessName">Business Name</Label>
+                      <Input 
+                        id="businessName" 
+                        value={profileForm.name}
+                        onChange={(e) => handleProfileInputChange('name', e.target.value)}
+                        data-testid="business-name-input"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="contactName">Contact Name</Label>
+                      <Input 
+                        id="contactName" 
+                        value={profileForm.name}
+                        onChange={(e) => handleProfileInputChange('name', e.target.value)}
+                        data-testid="contact-name-input"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="email">Email</Label>
+                      <Input 
+                        id="email" 
+                        type="email" 
+                        value={profileForm.email}
+                        onChange={(e) => handleProfileInputChange('email', e.target.value)}
+                        data-testid="email-input"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="phone">Phone</Label>
+                      <Input 
+                        id="phone" 
+                        value={profileForm.phone}
+                        onChange={(e) => handleProfileInputChange('phone', e.target.value)}
+                        data-testid="phone-input"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <Label htmlFor="contactName">Contact Name</Label>
-                    <Input 
-                      id="contactName" 
-                      defaultValue={provider?.name || ''}
-                      data-testid="contact-name-input"
-                    />
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="location">City/Area</Label>
+                      <Input 
+                        id="location" 
+                        value={profileForm.location}
+                        onChange={(e) => handleProfileInputChange('location', e.target.value)}
+                        placeholder="e.g. Johannesburg, Sandton"
+                        data-testid="location-input"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="province">Province</Label>
+                      <Select 
+                        value={profileForm.province}
+                        onValueChange={(value) => handleProfileInputChange('province', value)}
+                      >
+                        <SelectTrigger data-testid="province-select">
+                          <SelectValue placeholder="Select province" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="gauteng">Gauteng</SelectItem>
+                          <SelectItem value="western-cape">Western Cape</SelectItem>
+                          <SelectItem value="kwazulu-natal">KwaZulu-Natal</SelectItem>
+                          <SelectItem value="eastern-cape">Eastern Cape</SelectItem>
+                          <SelectItem value="free-state">Free State</SelectItem>
+                          <SelectItem value="limpopo">Limpopo</SelectItem>
+                          <SelectItem value="mpumalanga">Mpumalanga</SelectItem>
+                          <SelectItem value="north-west">North West</SelectItem>
+                          <SelectItem value="northern-cape">Northern Cape</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
-                  <div>
-                    <Label htmlFor="email">Email</Label>
-                    <Input 
-                      id="email" 
-                      type="email" 
-                      defaultValue={provider?.email || ''}
-                      data-testid="email-input"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="phone">Phone</Label>
-                    <Input 
-                      id="phone" 
-                      defaultValue={provider?.phone || ''}
-                      data-testid="phone-input"
-                    />
-                  </div>
-                </div>
-                
-                <div>
-                  <Label htmlFor="location">Service Location</Label>
-                  <Input 
-                    id="location" 
-                    defaultValue={`${provider?.location || ''}, ${provider?.province || ''}`}
-                    data-testid="location-input"
-                  />
-                </div>
 
-                <div>
-                  <Label htmlFor="services">Services Offered</Label>
-                  <Select>
-                    <SelectTrigger data-testid="services-select">
-                      <SelectValue placeholder="Select services" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cctv">CCTV Installation</SelectItem>
-                      <SelectItem value="alarms">Alarm Systems</SelectItem>
-                      <SelectItem value="access">Access Control</SelectItem>
-                      <SelectItem value="network">Network Infrastructure</SelectItem>
-                      <SelectItem value="wifi">Wi-Fi Solutions</SelectItem>
-                      <SelectItem value="ndi">NDI Networks</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                  <div>
+                    <Label htmlFor="description">Business Description</Label>
+                    <Textarea 
+                      id="description" 
+                      value={profileForm.description}
+                      onChange={(e) => handleProfileInputChange('description', e.target.value)}
+                      placeholder="Describe your business and expertise"
+                      className="min-h-[100px]"
+                      data-testid="description-textarea"
+                    />
+                  </div>
 
-                <div>
-                  <Label htmlFor="description">Business Description</Label>
-                  <Textarea 
-                    id="description" 
-                    placeholder="Describe your business and expertise"
-                    className="min-h-[100px]"
-                    data-testid="description-textarea"
-                  />
-                </div>
-
-                <div className="flex space-x-2">
-                  <Button data-testid="save-profile-button">Save Changes</Button>
-                  <Button variant="outline" data-testid="cancel-profile-button">Cancel</Button>
-                </div>
+                  <div className="flex space-x-2">
+                    <Button 
+                      type="submit" 
+                      disabled={profileUpdateMutation.isPending}
+                      data-testid="save-profile-button"
+                    >
+                      {profileUpdateMutation.isPending ? "Saving..." : "Save Changes"}
+                    </Button>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setProfileForm({
+                        name: provider?.name || "",
+                        email: provider?.email || "",
+                        phone: provider?.phone || "",
+                        location: provider?.location || "",
+                        province: provider?.province || "",
+                        services: provider?.services || [],
+                        description: provider?.description || "",
+                      })}
+                      data-testid="cancel-profile-button"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
               </CardContent>
             </Card>
           </TabsContent>

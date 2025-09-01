@@ -149,4 +149,31 @@ export function registerProviderRoutes(app: Express) {
       res.status(500).json({ message: "Internal server error" });
     }
   });
+
+  // Update provider profile
+  app.put("/api/provider/profile", requireProviderAuth, async (req: AuthenticatedProviderRequest, res) => {
+    try {
+      const providerId = req.provider!.id;
+      const updates = req.body;
+
+      // Remove fields that shouldn't be updated by provider
+      delete updates.id;
+      delete updates.isVerified;
+      delete updates.isPremium;
+      delete updates.isApproved;
+      delete updates.rating;
+      delete updates.reviewCount;
+      delete updates.createdAt;
+
+      const updatedProvider = await storage.updateProvider(providerId, updates);
+      
+      res.json({
+        message: "Profile updated successfully",
+        provider: updatedProvider
+      });
+    } catch (error) {
+      console.error("Error updating provider profile:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
 }

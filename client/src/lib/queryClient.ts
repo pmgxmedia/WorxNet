@@ -26,6 +26,14 @@ export async function apiRequest(
     }
   }
 
+  // Add Authorization header for provider routes
+  if (url.includes("/api/provider/")) {
+    const token = localStorage.getItem("providerToken");
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+  }
+
   const res = await fetch(url, {
     method,
     headers,
@@ -49,6 +57,14 @@ export const getQueryFn: <T>(options: {
     // Add Authorization header for admin routes
     if (url.includes("/api/admin/")) {
       const token = localStorage.getItem("adminToken");
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+    }
+
+    // Add Authorization header for provider routes
+    if (url.includes("/api/provider/")) {
+      const token = localStorage.getItem("providerToken");
       if (token) {
         headers["Authorization"] = `Bearer ${token}`;
       }
