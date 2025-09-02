@@ -85,8 +85,9 @@ export default function ProviderCard({ provider, onClick }: ProviderCardProps) {
               </div>
             </div>
             
-            <p className="text-sm text-muted-foreground mb-4 line-clamp-2" data-testid="provider-description">
-              {provider.description}
+            <p className="text-sm text-muted-foreground mb-4 flex items-center" data-testid="provider-address">
+              <MapPin className="w-4 h-4 mr-2 flex-shrink-0" />
+              {provider.location}, {provider.province}
             </p>
             
             <div className="flex flex-wrap gap-2 mb-4">
