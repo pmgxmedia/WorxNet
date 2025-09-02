@@ -125,7 +125,11 @@ export default function Providers() {
             </div>
           </div>
 
-          <SearchFilters filters={filters} onFiltersChange={handleFilterChange} />
+          <SearchFilters 
+            filters={filters} 
+            userLocation={userLocation}
+            onFiltersChange={handleFilterChange} 
+          />
 
           {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

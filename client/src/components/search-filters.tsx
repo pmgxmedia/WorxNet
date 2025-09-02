@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getNearestLocations, type Location } from "@/lib/south-african-locations";
 
 interface SearchFiltersProps {
   filters: {
@@ -16,16 +17,32 @@ interface SearchFiltersProps {
     verification: string;
     search: string;
   };
+  userLocation?: { lat: number; lng: number } | null;
   onFiltersChange: (filters: any) => void;
 }
 
-export default function SearchFilters({ filters, onFiltersChange }: SearchFiltersProps) {
+export default function SearchFilters({ filters, userLocation, onFiltersChange }: SearchFiltersProps) {
   const handleFilterChange = (key: string, value: string) => {
     onFiltersChange({
       ...filters,
       [key]: value,
     });
   };
+
+  // Get nearby locations if user location is available
+  const nearbyLocations = userLocation 
+    ? getNearestLocations(userLocation.lat, userLocation.lng, 12)
+    : [];
+
+  // Fallback locations if no user location
+  const defaultLocations = [
+    { name: "Johannesburg", province: "Gauteng" },
+    { name: "Cape Town", province: "Western Cape" },
+    { name: "Durban", province: "KwaZulu-Natal" },
+    { name: "Pretoria", province: "Gauteng" },
+    { name: "Port Elizabeth", province: "Eastern Cape" },
+    { name: "Bloemfontein", province: "Free State" },
+  ];
 
   return (
     <Card className="mb-8">
@@ -56,7 +73,7 @@ export default function SearchFilters({ filters, onFiltersChange }: SearchFilter
 
           <div>
             <Label htmlFor="location" className="block text-sm font-medium mb-2">
-              Location
+              Location {nearbyLocations.length > 0 && <span className="text-xs text-muted-foreground">(nearest to you)</span>}
             </Label>
             <Select
               value={filters.location}
@@ -67,12 +84,29 @@ export default function SearchFilters({ filters, onFiltersChange }: SearchFilter
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Locations</SelectItem>
-                <SelectItem value="johannesburg">Johannesburg</SelectItem>
-                <SelectItem value="cape-town">Cape Town</SelectItem>
-                <SelectItem value="durban">Durban</SelectItem>
-                <SelectItem value="pretoria">Pretoria</SelectItem>
-                <SelectItem value="port-elizabeth">Port Elizabeth</SelectItem>
-                <SelectItem value="bloemfontein">Bloemfontein</SelectItem>
+                {nearbyLocations.length > 0 ? (
+                  <>
+                    {nearbyLocations.map((location, index) => (
+                      <SelectItem 
+                        key={index} 
+                        value={location.name.toLowerCase().replace(/\s+/g, '-')}
+                      >
+                        {location.name}, {location.province}
+                      </SelectItem>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    {defaultLocations.map((location, index) => (
+                      <SelectItem 
+                        key={index} 
+                        value={location.name.toLowerCase().replace(/\s+/g, '-')}
+                      >
+                        {location.name}, {location.province}
+                      </SelectItem>
+                    ))}
+                  </>
+                )}
               </SelectContent>
             </Select>
           </div>
