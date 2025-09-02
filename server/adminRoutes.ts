@@ -51,6 +51,74 @@ export function registerAdminRoutes(app: Express) {
     }
   });
 
+  // Password Reset Routes
+  app.post("/api/admin/forgot-password", async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+
+      const result = await AdminAuthService.requestPasswordReset(email);
+      
+      // Always return success for security (don't reveal if email exists)
+      res.json({ 
+        message: "If an account with that email exists, a password reset link has been generated.",
+        resetToken: result.resetToken // In production, this would be sent via email
+      });
+    } catch (error) {
+      console.error("Password reset request error:", error);
+      res.status(500).json({ message: "Failed to process password reset request" });
+    }
+  });
+
+  app.post("/api/admin/reset-password", async (req, res) => {
+    try {
+      const { resetToken, newPassword } = req.body;
+      
+      if (!resetToken || !newPassword) {
+        return res.status(400).json({ message: "Reset token and new password are required" });
+      }
+
+      if (newPassword.length < 6) {
+        return res.status(400).json({ message: "Password must be at least 6 characters long" });
+      }
+
+      const result = await AdminAuthService.resetPassword(resetToken, newPassword);
+      
+      if (!result.success) {
+        return res.status(400).json({ message: result.message });
+      }
+
+      res.json({ message: result.message });
+    } catch (error) {
+      console.error("Password reset error:", error);
+      res.status(500).json({ message: "Failed to reset password" });
+    }
+  });
+
+  app.post("/api/admin/validate-reset-token", async (req, res) => {
+    try {
+      const { resetToken } = req.body;
+      
+      if (!resetToken) {
+        return res.status(400).json({ message: "Reset token is required" });
+      }
+
+      const result = await AdminAuthService.validateResetToken(resetToken);
+      
+      if (!result.valid) {
+        return res.status(400).json({ message: "Invalid or expired reset token" });
+      }
+
+      res.json({ valid: true, email: result.email });
+    } catch (error) {
+      console.error("Token validation error:", error);
+      res.status(500).json({ message: "Failed to validate reset token" });
+    }
+  });
+
   app.post("/api/admin/create", requireAdminAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
     try {
       const adminData = insertAdminUserSchema.parse(req.body);

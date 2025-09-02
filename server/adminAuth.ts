@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import { Request, Response, NextFunction } from "express";
 import { storage } from "./storage";
 import { AdminUser } from "@shared/schema";
+import crypto from "crypto";
 
 export interface AuthenticatedRequest extends Request {
   admin?: AdminUser;
@@ -61,6 +62,61 @@ export class AdminAuthService {
     } catch (error) {
       return null;
     }
+  }
+
+  static async requestPasswordReset(email: string): Promise<{ success: boolean; resetToken?: string }> {
+    const admin = await storage.getAdminByEmail(email);
+    
+    if (!admin || !admin.isActive) {
+      // Return success even if admin doesn't exist for security
+      return { success: true };
+    }
+
+    // Generate reset token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetTokenExpiry = new Date(Date.now() + 3600000); // 1 hour from now
+
+    // Save reset token to database
+    await storage.updateAdminResetToken(admin.id, resetToken, resetTokenExpiry);
+
+    return { success: true, resetToken };
+  }
+
+  static async resetPassword(resetToken: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+    const admin = await storage.getAdminByResetToken(resetToken);
+    
+    if (!admin) {
+      return { success: false, message: "Invalid or expired reset token" };
+    }
+
+    // Check if token is expired
+    if (!admin.resetTokenExpiry || admin.resetTokenExpiry < new Date()) {
+      return { success: false, message: "Reset token has expired" };
+    }
+
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // Update password and clear reset token
+    await storage.updateAdminPassword(admin.id, hashedPassword);
+    await storage.clearAdminResetToken(admin.id);
+
+    return { success: true, message: "Password reset successfully" };
+  }
+
+  static async validateResetToken(resetToken: string): Promise<{ valid: boolean; email?: string }> {
+    const admin = await storage.getAdminByResetToken(resetToken);
+    
+    if (!admin) {
+      return { valid: false };
+    }
+
+    // Check if token is expired
+    if (!admin.resetTokenExpiry || admin.resetTokenExpiry < new Date()) {
+      return { valid: false };
+    }
+
+    return { valid: true, email: admin.email };
   }
 }
 

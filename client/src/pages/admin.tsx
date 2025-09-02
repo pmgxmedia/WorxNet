@@ -50,7 +50,21 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required")
 });
 
+const forgotPasswordSchema = z.object({
+  email: z.string().email("Invalid email address")
+});
+
+const resetPasswordSchema = z.object({
+  newPassword: z.string().min(6, "Password must be at least 6 characters long"),
+  confirmPassword: z.string().min(6, "Please confirm your password")
+}).refine((data) => data.newPassword === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"]
+});
+
 type LoginFormData = z.infer<typeof loginSchema>;
+type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
+type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 interface AdminUser {
   id: string;
@@ -133,12 +147,29 @@ export default function Admin() {
   const [selectedProvider, setSelectedProvider] = useState<ServiceProvider | null>(null);
   const [showAddProvider, setShowAddProvider] = useState(false);
   const [uploadedImageURL, setUploadedImageURL] = useState<string | null>(null);
+  const [currentView, setCurrentView] = useState<'login' | 'forgot-password' | 'reset-password'>('login');
+  const [resetToken, setResetToken] = useState('');
 
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: "",
       password: ""
+    }
+  });
+
+  const forgotPasswordForm = useForm<ForgotPasswordFormData>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: {
+      email: ""
+    }
+  });
+
+  const resetPasswordForm = useForm<ResetPasswordFormData>({
+    resolver: zodResolver(resetPasswordSchema),
+    defaultValues: {
+      newPassword: "",
+      confirmPassword: ""
     }
   });
 
@@ -242,6 +273,80 @@ export default function Admin() {
       toast({
         title: "Logged Out",
         description: "You have been successfully logged out.",
+      });
+    },
+  });
+
+  const forgotPasswordMutation = useMutation({
+    mutationFn: async (data: ForgotPasswordFormData) => {
+      const response = await fetch("/api/admin/forgot-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Password reset failed" }));
+        throw new Error(errorData.message || "Password reset failed");
+      }
+
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      if (data.resetToken) {
+        setResetToken(data.resetToken);
+        setCurrentView('reset-password');
+      }
+      toast({
+        title: "Reset Link Generated",
+        description: data.message,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Reset Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: async (data: ResetPasswordFormData) => {
+      const response = await fetch("/api/admin/reset-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          resetToken,
+          newPassword: data.newPassword,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Password reset failed" }));
+        throw new Error(errorData.message || "Password reset failed");
+      }
+
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      setCurrentView('login');
+      setResetToken('');
+      resetPasswordForm.reset();
+      toast({
+        title: "Password Reset Successful",
+        description: data.message,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Reset Failed",
+        description: error.message,
+        variant: "destructive",
       });
     },
   });
@@ -463,6 +568,14 @@ export default function Admin() {
     loginMutation.mutate(data);
   };
 
+  const onForgotPassword = (data: ForgotPasswordFormData) => {
+    forgotPasswordMutation.mutate(data);
+  };
+
+  const onResetPassword = (data: ResetPasswordFormData) => {
+    resetPasswordMutation.mutate(data);
+  };
+
   const handleLogout = () => {
     logoutMutation.mutate();
   };
@@ -501,50 +614,159 @@ export default function Admin() {
               <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
                 <Shield className="w-6 h-6 text-primary-foreground" />
               </div>
-              <CardTitle>Admin Login</CardTitle>
+              <CardTitle>
+                {currentView === 'login' && 'Admin Login'}
+                {currentView === 'forgot-password' && 'Reset Password'}
+                {currentView === 'reset-password' && 'Set New Password'}
+              </CardTitle>
               <CardDescription>
-                Access the WorxNet administration panel
+                {currentView === 'login' && 'Access the WorxNet administration panel'}
+                {currentView === 'forgot-password' && 'Enter your email to receive a password reset link'}
+                {currentView === 'reset-password' && 'Enter your new password'}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
-                <div>
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    {...loginForm.register("email")}
-                    placeholder="admin@worxnet.co.za"
-                    data-testid="admin-email-input"
-                  />
-                  {loginForm.formState.errors.email && (
-                    <p className="text-sm text-red-600 mt-1">{loginForm.formState.errors.email.message}</p>
-                  )}
-                </div>
-                
-                <div>
-                  <Label htmlFor="password">Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    {...loginForm.register("password")}
-                    placeholder="Enter your password"
-                    data-testid="admin-password-input"
-                  />
-                  {loginForm.formState.errors.password && (
-                    <p className="text-sm text-red-600 mt-1">{loginForm.formState.errors.password.message}</p>
-                  )}
-                </div>
+              {currentView === 'login' && (
+                <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
+                  <div>
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      {...loginForm.register("email")}
+                      placeholder="admin@worxnet.co.za"
+                      data-testid="admin-email-input"
+                    />
+                    {loginForm.formState.errors.email && (
+                      <p className="text-sm text-red-600 mt-1">{loginForm.formState.errors.email.message}</p>
+                    )}
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="password">Password</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      {...loginForm.register("password")}
+                      placeholder="Enter your password"
+                      data-testid="admin-password-input"
+                    />
+                    {loginForm.formState.errors.password && (
+                      <p className="text-sm text-red-600 mt-1">{loginForm.formState.errors.password.message}</p>
+                    )}
+                  </div>
 
-                <Button 
-                  type="submit" 
-                  className="w-full"
-                  disabled={loginMutation.isPending}
-                  data-testid="admin-login-button"
-                >
-                  {loginMutation.isPending ? "Signing in..." : "Sign In"}
-                </Button>
-              </form>
+                  <Button 
+                    type="submit" 
+                    className="w-full"
+                    disabled={loginMutation.isPending}
+                    data-testid="admin-login-button"
+                  >
+                    {loginMutation.isPending ? "Signing in..." : "Sign In"}
+                  </Button>
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentView('forgot-password')}
+                      className="text-sm text-primary hover:underline"
+                      data-testid="forgot-password-link"
+                    >
+                      Forgot your password?
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {currentView === 'forgot-password' && (
+                <form onSubmit={forgotPasswordForm.handleSubmit(onForgotPassword)} className="space-y-4">
+                  <div>
+                    <Label htmlFor="forgot-email">Email</Label>
+                    <Input
+                      id="forgot-email"
+                      type="email"
+                      {...forgotPasswordForm.register("email")}
+                      placeholder="admin@worxnet.co.za"
+                      data-testid="forgot-password-email-input"
+                    />
+                    {forgotPasswordForm.formState.errors.email && (
+                      <p className="text-sm text-red-600 mt-1">{forgotPasswordForm.formState.errors.email.message}</p>
+                    )}
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full"
+                    disabled={forgotPasswordMutation.isPending}
+                    data-testid="forgot-password-submit-button"
+                  >
+                    {forgotPasswordMutation.isPending ? "Sending..." : "Send Reset Link"}
+                  </Button>
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentView('login')}
+                      className="text-sm text-primary hover:underline"
+                      data-testid="back-to-login-link"
+                    >
+                      Back to Login
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {currentView === 'reset-password' && (
+                <form onSubmit={resetPasswordForm.handleSubmit(onResetPassword)} className="space-y-4">
+                  <div>
+                    <Label htmlFor="new-password">New Password</Label>
+                    <Input
+                      id="new-password"
+                      type="password"
+                      {...resetPasswordForm.register("newPassword")}
+                      placeholder="Enter new password"
+                      data-testid="new-password-input"
+                    />
+                    {resetPasswordForm.formState.errors.newPassword && (
+                      <p className="text-sm text-red-600 mt-1">{resetPasswordForm.formState.errors.newPassword.message}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <Label htmlFor="confirm-password">Confirm Password</Label>
+                    <Input
+                      id="confirm-password"
+                      type="password"
+                      {...resetPasswordForm.register("confirmPassword")}
+                      placeholder="Confirm new password"
+                      data-testid="confirm-password-input"
+                    />
+                    {resetPasswordForm.formState.errors.confirmPassword && (
+                      <p className="text-sm text-red-600 mt-1">{resetPasswordForm.formState.errors.confirmPassword.message}</p>
+                    )}
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full"
+                    disabled={resetPasswordMutation.isPending}
+                    data-testid="reset-password-submit-button"
+                  >
+                    {resetPasswordMutation.isPending ? "Resetting..." : "Reset Password"}
+                  </Button>
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentView('login')}
+                      className="text-sm text-primary hover:underline"
+                      data-testid="back-to-login-from-reset-link"
+                    >
+                      Back to Login
+                    </button>
+                  </div>
+                </form>
+              )}
             </CardContent>
           </Card>
         </div>

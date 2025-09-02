@@ -64,6 +64,10 @@ export interface IStorage {
   createAdminUser(admin: InsertAdminUser): Promise<AdminUser>;
   getAdminByEmail(email: string): Promise<AdminUser | undefined>;
   updateAdminLastLogin(id: string): Promise<void>;
+  updateAdminResetToken(id: string, resetToken: string, resetTokenExpiry: Date): Promise<void>;
+  getAdminByResetToken(resetToken: string): Promise<AdminUser | undefined>;
+  updateAdminPassword(id: string, hashedPassword: string): Promise<void>;
+  clearAdminResetToken(id: string): Promise<void>;
   
   // Customer enquiry operations
   getEnquiries(filters?: { status?: string; urgency?: string }): Promise<CustomerEnquiry[]>;
@@ -270,6 +274,48 @@ export class DatabaseStorage implements IStorage {
     await db
       .update(adminUsers)
       .set({ lastLogin: new Date() })
+      .where(eq(adminUsers.id, id));
+  }
+
+  async updateAdminResetToken(id: string, resetToken: string, resetTokenExpiry: Date): Promise<void> {
+    await db
+      .update(adminUsers)
+      .set({ 
+        resetToken, 
+        resetTokenExpiry,
+        updatedAt: new Date()
+      })
+      .where(eq(adminUsers.id, id));
+  }
+
+  async getAdminByResetToken(resetToken: string): Promise<AdminUser | undefined> {
+    const results = await db
+      .select()
+      .from(adminUsers)
+      .where(eq(adminUsers.resetToken, resetToken))
+      .limit(1);
+    
+    return results[0];
+  }
+
+  async updateAdminPassword(id: string, hashedPassword: string): Promise<void> {
+    await db
+      .update(adminUsers)
+      .set({ 
+        password: hashedPassword,
+        updatedAt: new Date()
+      })
+      .where(eq(adminUsers.id, id));
+  }
+
+  async clearAdminResetToken(id: string): Promise<void> {
+    await db
+      .update(adminUsers)
+      .set({ 
+        resetToken: null,
+        resetTokenExpiry: null,
+        updatedAt: new Date()
+      })
       .where(eq(adminUsers.id, id));
   }
 

@@ -104,6 +104,8 @@ export const adminUsers = pgTable("admin_users", {
   role: text("role").notNull().default("admin"), // admin, super_admin
   isActive: boolean("is_active").notNull().default(true),
   lastLogin: timestamp("last_login"),
+  resetToken: text("reset_token"),
+  resetTokenExpiry: timestamp("reset_token_expiry"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
