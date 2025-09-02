@@ -233,7 +233,6 @@ export default function Join() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         <div className="text-center mb-8">
           <h1 className="text-3xl md:text-4xl font-bold mb-4">Join WorxNet as a Service Provider</h1>
@@ -447,7 +446,7 @@ export default function Join() {
                   
                   <div>
                     <Label htmlFor="profileImage">Profile Picture</Label>
-                    <div className="flex items-center gap-3 p-3 border border-muted-foreground/25 rounded-lg bg-muted/10">
+                    <div className="flex items-center gap-3 p-3 border border-muted-foreground/25 rounded-lg bg-[#ebecf0]">
                       {profileImageUrl ? (
                         <img
                           src={profileImageUrl}
@@ -562,7 +561,6 @@ export default function Join() {
           </CardContent>
         </Card>
       </div>
-      
       <Footer />
     </div>
   );
