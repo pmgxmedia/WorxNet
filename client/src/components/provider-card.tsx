@@ -35,6 +35,7 @@ export default function ProviderCard({ provider, onClick }: ProviderCardProps) {
   return (
     <Card 
       className="card-hover cursor-pointer group overflow-hidden"
+      style={{ backgroundColor: '#ede7c7' }}
       onClick={onClick}
       data-testid={`provider-card-${provider.id}`}
     >
