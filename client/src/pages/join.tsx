@@ -367,6 +367,20 @@ export default function Join() {
                     )}
                   </div>
                 </div>
+
+                <div>
+                  <Label htmlFor="physicalAddress">Physical Address *</Label>
+                  <Textarea
+                    id="physicalAddress"
+                    {...form.register("physicalAddress")}
+                    placeholder="Street address, building name, suburb, postal code"
+                    className="min-h-[80px]"
+                    data-testid="physical-address-input"
+                  />
+                  {form.formState.errors.physicalAddress && (
+                    <p className="text-sm text-red-600 mt-1">{form.formState.errors.physicalAddress.message}</p>
+                  )}
+                </div>
               </div>
 
               {/* Services */}

@@ -138,6 +138,7 @@ export const providerApplications = pgTable("provider_applications", {
   phone: text("phone").notNull(),
   location: text("location").notNull(),
   province: text("province").notNull(),
+  physicalAddress: text("physical_address").notNull(),
   services: jsonb("services").notNull().$type<string[]>(),
   yearsExperience: integer("years_experience").notNull(),
   businessLicense: text("business_license"),
