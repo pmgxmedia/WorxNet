@@ -447,40 +447,33 @@ export default function Join() {
                   
                   <div>
                     <Label htmlFor="profileImage">Profile Picture</Label>
-                    <div className="flex flex-col items-center space-y-4 p-6 border-2 border-dashed border-muted-foreground/25 rounded-lg bg-muted/10">
-                      <div className="relative">
-                        {profileImageUrl ? (
-                          <img
-                            src={profileImageUrl}
-                            alt="Profile Preview"
-                            className="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg"
-                            data-testid="profile-image-preview"
-                          />
-                        ) : (
-                          <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center border-4 border-white shadow-lg">
-                            <User className="w-12 h-12 text-muted-foreground" />
-                          </div>
-                        )}
-                        <div className="absolute bottom-0 right-0">
-                          <ObjectUploader
-                            maxNumberOfFiles={1}
-                            maxFileSize={5242880} // 5MB
-                            onGetUploadParameters={handleGetUploadParameters}
-                            onComplete={handleImageUploadComplete}
-                            buttonClassName="rounded-full p-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg"
-                          >
-                            <Camera className="w-4 h-4" />
-                          </ObjectUploader>
+                    <div className="flex items-center gap-3 p-3 border border-muted-foreground/25 rounded-lg bg-muted/10">
+                      {profileImageUrl ? (
+                        <img
+                          src={profileImageUrl}
+                          alt="Profile Preview"
+                          className="w-10 h-10 rounded-full object-cover"
+                          data-testid="profile-image-preview"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                          <User className="w-5 h-5 text-muted-foreground" />
                         </div>
-                      </div>
-                      <div className="text-center">
+                      )}
+                      <div className="flex-1">
                         <p className="text-sm text-muted-foreground">
-                          Upload a professional profile photo
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Max file size: 5MB • Formats: JPG, PNG, GIF
+                          {profileImageUrl ? "Profile photo uploaded" : "Upload profile photo"}
                         </p>
                       </div>
+                      <ObjectUploader
+                        maxNumberOfFiles={1}
+                        maxFileSize={5242880} // 5MB
+                        onGetUploadParameters={handleGetUploadParameters}
+                        onComplete={handleImageUploadComplete}
+                        buttonClassName="p-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-md"
+                      >
+                        <Camera className="w-4 h-4" />
+                      </ObjectUploader>
                     </div>
                   </div>
                 </div>
