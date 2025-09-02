@@ -111,25 +111,6 @@ export default function SearchFilters({ filters, userLocation, onFiltersChange }
             </Select>
           </div>
 
-          <div>
-            <Label htmlFor="rating" className="block text-sm font-medium mb-2">
-              Rating
-            </Label>
-            <Select
-              value={filters.rating}
-              onValueChange={(value) => handleFilterChange('rating', value)}
-            >
-              <SelectTrigger data-testid="filter-rating">
-                <SelectValue placeholder="All Ratings" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Ratings</SelectItem>
-                <SelectItem value="5">5 Stars</SelectItem>
-                <SelectItem value="4">4+ Stars</SelectItem>
-                <SelectItem value="3">3+ Stars</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
 
           <div>
             <Label htmlFor="verification" className="block text-sm font-medium mb-2">
