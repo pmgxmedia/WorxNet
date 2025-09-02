@@ -47,7 +47,7 @@ export default function SearchFilters({ filters, userLocation, onFiltersChange }
   return (
     <Card className="mb-8">
       <CardContent className="p-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <Label htmlFor="service-type" className="block text-sm font-medium mb-2">
               Service Type
