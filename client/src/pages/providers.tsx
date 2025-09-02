@@ -152,7 +152,7 @@ export default function Providers() {
           ) : providers && providers.length > 0 ? (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="providers-grid">
-                {providers.map((provider) => (
+                {providers.map((provider: ServiceProvider) => (
                   <ProviderCard
                     key={provider.id}
                     provider={provider}
