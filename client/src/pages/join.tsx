@@ -118,7 +118,7 @@ export default function Join() {
       console.error("Application submission error:", error);
       toast({
         title: "Submission Failed",
-        description: "There was an error submitting your application. Please try again.",
+        description: error.message || "There was an error submitting your application. Please try again.",
         variant: "destructive",
       });
     },
