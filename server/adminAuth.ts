@@ -13,53 +13,77 @@ const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-producti
 
 export class AdminAuthService {
   static async loginAdmin(email: string, password: string): Promise<{ admin: AdminUser; token: string } | null> {
-    const admin = await storage.getAdminByEmail(email);
-    
-    if (!admin || !admin.isActive) {
+    try {
+      console.log("[DEPLOYED] LoginAdmin called for email:", email);
+      const admin = await storage.getAdminByEmail(email);
+      console.log("[DEPLOYED] Admin found:", !!admin, "isActive:", admin?.isActive);
+      
+      if (!admin || !admin.isActive) {
+        console.log("[DEPLOYED] Admin not found or inactive");
+        return null;
+      }
+
+      console.log("[DEPLOYED] Comparing password...");
+      const isPasswordValid = await bcrypt.compare(password, admin.password);
+      console.log("[DEPLOYED] Password valid:", isPasswordValid);
+      
+      if (!isPasswordValid) {
+        console.log("[DEPLOYED] Invalid password for:", email);
+        return null;
+      }
+
+      console.log("[DEPLOYED] Updating last login...");
+      // Update last login
+      await storage.updateAdminLastLogin(admin.id);
+
+      console.log("[DEPLOYED] Generating token...");
+      // Generate JWT token
+      const token = jwt.sign(
+        { 
+          adminId: admin.id, 
+          email: admin.email, 
+          role: admin.role 
+        },
+        JWT_SECRET,
+        { expiresIn: "24h" }
+      );
+
+      // Return admin without password
+      const { password: _, ...adminWithoutPassword } = admin;
+      
+      console.log("[DEPLOYED] Login successful for:", email);
+      return {
+        admin: adminWithoutPassword as AdminUser,
+        token
+      };
+    } catch (error) {
+      console.error("[DEPLOYED] Login admin error:", error);
+      console.error("[DEPLOYED] Login error stack:", error instanceof Error ? error.stack : "Unknown error");
       return null;
     }
-
-    const isPasswordValid = await bcrypt.compare(password, admin.password);
-    if (!isPasswordValid) {
-      return null;
-    }
-
-    // Update last login
-    await storage.updateAdminLastLogin(admin.id);
-
-    // Generate JWT token
-    const token = jwt.sign(
-      { 
-        adminId: admin.id, 
-        email: admin.email, 
-        role: admin.role 
-      },
-      JWT_SECRET,
-      { expiresIn: "24h" }
-    );
-
-    // Return admin without password
-    const { password: _, ...adminWithoutPassword } = admin;
-    
-    return {
-      admin: adminWithoutPassword as AdminUser,
-      token
-    };
   }
 
   static async verifyToken(token: string): Promise<AdminUser | null> {
     try {
+      console.log("[DEPLOYED] Verifying token...");
       const decoded = jwt.verify(token, JWT_SECRET) as any;
+      console.log("[DEPLOYED] Token decoded, email:", decoded.email);
+      
       const admin = await storage.getAdminByEmail(decoded.email);
+      console.log("[DEPLOYED] Admin found by email:", !!admin, "isActive:", admin?.isActive);
       
       if (!admin || !admin.isActive) {
+        console.log("[DEPLOYED] Admin not found or inactive for token verification");
         return null;
       }
 
       // Return admin without password
       const { password: _, ...adminWithoutPassword } = admin;
+      console.log("[DEPLOYED] Token verification successful for:", admin.email);
       return adminWithoutPassword as AdminUser;
     } catch (error) {
+      console.error("[DEPLOYED] Token verification error:", error);
+      console.error("[DEPLOYED] Token verification error stack:", error instanceof Error ? error.stack : "Unknown error");
       return null;
     }
   }
@@ -134,24 +158,30 @@ export class AdminAuthService {
 
 export const requireAdminAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
+    console.log("[DEPLOYED] Auth middleware - headers:", JSON.stringify(req.headers));
     const authHeader = req.headers.authorization;
     
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      console.log("[DEPLOYED] No valid auth header found:", authHeader);
       return res.status(401).json({ message: "No token provided" });
     }
 
     const token = authHeader.split(" ")[1];
+    console.log("[DEPLOYED] Token found, verifying...");
     const admin = await AdminAuthService.verifyToken(token);
 
     if (!admin) {
+      console.log("[DEPLOYED] Token verification failed");
       return res.status(401).json({ message: "Invalid or expired token" });
     }
 
+    console.log("[DEPLOYED] Token verified successfully for:", admin.email);
     req.admin = admin;
     next();
   } catch (error) {
-    console.error("Admin auth error:", error);
-    res.status(500).json({ message: "Authentication error" });
+    console.error("[DEPLOYED] Admin auth error:", error);
+    console.error("[DEPLOYED] Auth error stack:", error instanceof Error ? error.stack : "Unknown error");
+    res.status(500).json({ message: "Authentication error", error: error instanceof Error ? error.message : "Unknown error" });
   }
 };
 

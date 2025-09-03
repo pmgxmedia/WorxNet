@@ -15,30 +15,38 @@ export function registerAdminRoutes(app: Express) {
   // Admin Authentication Routes
   app.post("/api/admin/login", async (req, res) => {
     try {
+      console.log("[DEPLOYED] Admin login attempt - body:", JSON.stringify(req.body));
       const { email, password } = req.body;
       
       if (!email || !password) {
+        console.log("[DEPLOYED] Missing credentials - email:", !!email, "password:", !!password);
         return res.status(400).json({ message: "Email and password are required" });
       }
 
+      console.log("[DEPLOYED] Attempting login for email:", email);
       const result = await AdminAuthService.loginAdmin(email, password);
       if (!result) {
+        console.log("[DEPLOYED] Login failed - invalid credentials for:", email);
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
+      console.log("[DEPLOYED] Login successful for:", email);
       res.json(result);
     } catch (error) {
-      console.error("Admin login error:", error);
-      res.status(500).json({ message: "Login failed" });
+      console.error("[DEPLOYED] Admin login error:", error);
+      console.error("[DEPLOYED] Error stack:", error instanceof Error ? error.stack : "Unknown error");
+      res.status(500).json({ message: "Login failed", error: error instanceof Error ? error.message : "Unknown error" });
     }
   });
 
   app.get("/api/admin/me", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
     try {
+      console.log("[DEPLOYED] Admin me request - user:", req.admin ? "authenticated" : "not authenticated");
       res.json(req.admin);
     } catch (error) {
-      console.error("Get admin user error:", error);
-      res.status(500).json({ message: "Failed to get user info" });
+      console.error("[DEPLOYED] Get admin user error:", error);
+      console.error("[DEPLOYED] Error stack:", error instanceof Error ? error.stack : "Unknown error");
+      res.status(500).json({ message: "Failed to get user info", error: error instanceof Error ? error.message : "Unknown error" });
     }
   });
 
