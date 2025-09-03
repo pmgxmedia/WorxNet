@@ -1,0 +1,113 @@
+
+2025-09-03 19:08:52.49
+a85df6e0
+User
+[DEPLOYED] Token verification error: JsonWebTokenError: invalid signature
+2025-09-03 19:29:07.10
+a85df6e0
+User
+at Layer.handle [as handle_request] (/home/runner/workspace/node_modules/express/lib/router/layer.js:95:5)
+2025-09-03 19:29:07.10
+a85df6e0
+User
+at next (/home/runner/workspace/node_modules/express/lib/router/route.js:149:13)
+2025-09-03 19:29:07.10
+a85df6e0
+User
+at Route.dispatch (/home/runner/workspace/node_modules/express/lib/router/route.js:119:3)
+2025-09-03 19:29:07.10
+a85df6e0
+User
+at Layer.handle [as handle_request] (/home/runner/workspace/node_modules/express/lib/router/layer.js:95:5)
+2025-09-03 19:29:07.10
+a85df6e0
+User
+at /home/runner/workspace/node_modules/express/lib/router/index.js:284:15
+2025-09-03 19:39:54.31
+c853530b
+User
+[DEPLOYED] Token verification error: JsonWebTokenError: invalid signature
+2025-09-03 19:39:54.31
+c853530b
+User
+at /home/runner/workspace/node_modules/jsonwebtoken/verify.js:171:19
+2025-09-03 19:39:54.31
+c853530b
+User
+at getSecret (/home/runner/workspace/node_modules/jsonwebtoken/verify.js:97:14)
+2025-09-03 19:39:54.31
+c853530b
+User
+at module.exports [as verify] (/home/runner/workspace/node_modules/jsonwebtoken/verify.js:101:10)
+2025-09-03 19:39:54.31
+c853530b
+User
+at AdminAuthService.verifyToken (file:///home/runner/workspace/dist/index.js:1177:27)
+2025-09-03 19:39:54.31
+c853530b
+User
+at requireAdminAuth (file:///home/runner/workspace/dist/index.js:1249:42)
+2025-09-03 19:39:54.31
+c853530b
+User
+at Layer.handle [as handle_request] (/home/runner/workspace/node_modules/express/lib/router/layer.js:95:5)
+2025-09-03 19:39:54.31
+c853530b
+User
+at next (/home/runner/workspace/node_modules/express/lib/router/route.js:149:13)
+2025-09-03 19:39:54.31
+c853530b
+User
+at Route.dispatch (/home/runner/workspace/node_modules/express/lib/router/route.js:119:3)
+2025-09-03 19:39:54.31
+c853530b
+User
+at Layer.handle [as handle_request] (/home/runner/workspace/node_modules/express/lib/router/layer.js:95:5)
+2025-09-03 19:39:54.31
+c853530b
+User
+at /home/runner/workspace/node_modules/express/lib/router/index.js:284:15
+2025-09-03 19:39:54.31
+c853530b
+User
+[DEPLOYED] Token verification error stack: JsonWebTokenError: invalid signature
+2025-09-03 19:39:54.31
+c853530b
+User
+at /home/runner/workspace/node_modules/jsonwebtoken/verify.js:171:19
+2025-09-03 19:39:54.31
+c853530b
+User
+at getSecret (/home/runner/workspace/node_modules/jsonwebtoken/verify.js:97:14)
+2025-09-03 19:39:54.31
+c853530b
+User
+at module.exports [as verify] (/home/runner/workspace/node_modules/jsonwebtoken/verify.js:101:10)
+2025-09-03 19:39:54.31
+c853530b
+User
+at AdminAuthService.verifyToken (file:///home/runner/workspace/dist/index.js:1177:27)
+2025-09-03 19:39:54.31
+c853530b
+User
+at requireAdminAuth (file:///home/runner/workspace/dist/index.js:1249:42)
+2025-09-03 19:39:54.31
+c853530b
+User
+at Layer.handle [as handle_request] (/home/runner/workspace/node_modules/express/lib/router/layer.js:95:5)
+2025-09-03 19:39:54.31
+c853530b
+User
+at next (/home/runner/workspace/node_modules/express/lib/router/route.js:149:13)
+2025-09-03 19:39:54.31
+c853530b
+User
+at Route.dispatch (/home/runner/workspace/node_modules/express/lib/router/route.js:119:3)
+2025-09-03 19:39:54.31
+c853530b
+User
+at Layer.handle [as handle_request] (/home/runner/workspace/node_modules/express/lib/router/layer.js:95:5)
+2025-09-03 19:39:54.31
+c853530b
+User
+at /home/runner/workspace/node_modules/express/lib/router/index.js:284:15

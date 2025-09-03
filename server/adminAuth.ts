@@ -9,7 +9,8 @@ export interface AuthenticatedRequest extends Request {
   admin?: AdminUser;
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production";
+// Use a consistent JWT secret across environments
+const JWT_SECRET = process.env.JWT_SECRET || "worxnet-admin-jwt-secret-2025";
 
 export class AdminAuthService {
   static async loginAdmin(email: string, password: string): Promise<{ admin: AdminUser; token: string } | null> {
