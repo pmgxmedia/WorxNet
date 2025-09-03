@@ -214,14 +214,14 @@ export default function Admin() {
   }, [authData, authLoading]);
 
   const loginMutation = useMutation({
-    mutationFn: async (data: LoginFormData) => {
+    mutationFn: async () => {
       const response = await fetch("/api/admin/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify(data),
+        body: JSON.stringify({}), // Empty body - no credentials required
       });
 
       if (!response.ok) {
@@ -564,8 +564,8 @@ export default function Admin() {
     },
   });
 
-  const onLogin = (data: LoginFormData) => {
-    loginMutation.mutate(data);
+  const onLogin = () => {
+    loginMutation.mutate();
   };
 
   const onForgotPassword = (data: ForgotPasswordFormData) => {
@@ -627,55 +627,20 @@ export default function Admin() {
             </CardHeader>
             <CardContent>
               {currentView === 'login' && (
-                <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
-                  <div>
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      {...loginForm.register("email")}
-                      placeholder="admin@worxnet.co.za"
-                      data-testid="admin-email-input"
-                    />
-                    {loginForm.formState.errors.email && (
-                      <p className="text-sm text-red-600 mt-1">{loginForm.formState.errors.email.message}</p>
-                    )}
+                <div className="space-y-4">
+                  <div className="text-center text-sm text-muted-foreground mb-4">
+                    Admin access enabled without credentials
                   </div>
                   
-                  <div>
-                    <Label htmlFor="password">Password</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      {...loginForm.register("password")}
-                      placeholder="Enter your password"
-                      data-testid="admin-password-input"
-                    />
-                    {loginForm.formState.errors.password && (
-                      <p className="text-sm text-red-600 mt-1">{loginForm.formState.errors.password.message}</p>
-                    )}
-                  </div>
-
                   <Button 
-                    type="submit" 
+                    onClick={onLogin}
                     className="w-full"
                     disabled={loginMutation.isPending}
                     data-testid="admin-login-button"
                   >
-                    {loginMutation.isPending ? "Signing in..." : "Sign In"}
+                    {loginMutation.isPending ? "Signing in..." : "Access Admin Dashboard"}
                   </Button>
-
-                  <div className="text-center">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentView('forgot-password')}
-                      className="text-sm text-primary hover:underline"
-                      data-testid="forgot-password-link"
-                    >
-                      Forgot your password?
-                    </button>
-                  </div>
-                </form>
+                </div>
               )}
 
               {currentView === 'forgot-password' && (

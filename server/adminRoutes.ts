@@ -15,18 +15,25 @@ export function registerAdminRoutes(app: Express) {
   // Admin Authentication Routes
   app.post("/api/admin/login", async (req, res) => {
     try {
-      const { email, password } = req.body;
+      // Auto-login without credentials - get default admin user
+      const adminUser = await storage.getAdminByEmail("admin@worxnet.co.za");
+      if (!adminUser) {
+        return res.status(500).json({ message: "Default admin user not found" });
+      }
+
+      // Generate token for the admin user
+      const token = AdminAuthService.generateToken(adminUser);
       
-      if (!email || !password) {
-        return res.status(400).json({ message: "Email and password are required" });
-      }
-
-      const result = await AdminAuthService.loginAdmin(email, password);
-      if (!result) {
-        return res.status(401).json({ message: "Invalid credentials" });
-      }
-
-      res.json(result);
+      // Update last login
+      await storage.updateAdminLastLogin(adminUser.id);
+      
+      // Remove password from response
+      const { password: _, resetToken: __, resetTokenExpiry: ___, ...adminWithoutPassword } = adminUser;
+      
+      res.json({ 
+        admin: adminWithoutPassword, 
+        token 
+      });
     } catch (error) {
       console.error("Admin login error:", error);
       res.status(500).json({ message: "Login failed" });

@@ -118,24 +118,32 @@ export class AdminAuthService {
 
     return { valid: true, email: admin.email };
   }
+
+  static generateToken(admin: AdminUser): string {
+    return jwt.sign(
+      { 
+        adminId: admin.id, 
+        email: admin.email, 
+        role: admin.role 
+      },
+      JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+  }
 }
 
 export const requireAdminAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
-    const authHeader = req.headers.authorization;
+    // Auto-authenticate with default admin user - no credentials required
+    const adminUser = await storage.getAdminByEmail("admin@worxnet.co.za");
     
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ message: "No token provided" });
+    if (!adminUser || !adminUser.isActive) {
+      return res.status(500).json({ message: "Default admin user not found or inactive" });
     }
 
-    const token = authHeader.split(" ")[1];
-    const admin = await AdminAuthService.verifyToken(token);
-
-    if (!admin) {
-      return res.status(401).json({ message: "Invalid or expired token" });
-    }
-
-    req.admin = admin;
+    // Remove password from admin object
+    const { password: _, resetToken: __, resetTokenExpiry: ___, ...adminWithoutPassword } = adminUser;
+    req.admin = adminWithoutPassword as AdminUser;
     next();
   } catch (error) {
     console.error("Admin auth error:", error);
