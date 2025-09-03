@@ -59,8 +59,8 @@ export function registerAdminRoutes(app: Express) {
     }
   });
 
-  // Emergency admin creation route for production deployment
-  app.post("/api/admin/create-emergency", async (req, res) => {
+  // Emergency admin creation route for production deployment - GET version
+  app.get("/api/admin/create-emergency", async (req, res) => {
     try {
       console.log("[DEPLOYED] Emergency admin creation attempt");
       
@@ -91,6 +91,49 @@ export function registerAdminRoutes(app: Express) {
       console.error("[DEPLOYED] Error stack:", error instanceof Error ? error.stack : "Unknown error");
       res.status(500).json({ 
         message: "Failed to create admin user", 
+        error: error instanceof Error ? error.message : "Unknown error" 
+      });
+    }
+  });
+
+  // Simple initialization route for production
+  app.get("/api/admin/init", async (req, res) => {
+    try {
+      console.log("[DEPLOYED] Admin initialization check");
+      
+      // Check if admin already exists
+      const existingAdmin = await storage.getAdminByEmail("admin@worxnet.co.za");
+      if (existingAdmin) {
+        console.log("[DEPLOYED] Admin already exists");
+        return res.json({ 
+          status: "ok", 
+          message: "Admin user already exists", 
+          adminExists: true,
+          email: existingAdmin.email
+        });
+      }
+
+      console.log("[DEPLOYED] Creating admin user...");
+      const adminUser = await storage.createAdminUser({
+        email: "admin@worxnet.co.za",
+        password: "admin@1234",
+        name: "System Administrator",
+        role: "super_admin",
+        isActive: true
+      });
+
+      console.log("[DEPLOYED] Admin user created successfully:", adminUser.email);
+      res.json({ 
+        status: "created",
+        message: "Admin user created successfully", 
+        email: adminUser.email,
+        adminExists: true
+      });
+    } catch (error) {
+      console.error("[DEPLOYED] Admin initialization error:", error);
+      res.status(500).json({ 
+        status: "error",
+        message: "Failed to initialize admin user", 
         error: error instanceof Error ? error.message : "Unknown error" 
       });
     }
