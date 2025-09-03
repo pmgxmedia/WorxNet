@@ -173,12 +173,30 @@ export default function Admin() {
     }
   });
 
-  // Check authentication status
-  const { data: authData, isLoading: authLoading } = useQuery({
+  // Check authentication status with auto-login fallback
+  const { data: authData, isLoading: authLoading, error: authError } = useQuery({
     queryKey: ["/api/admin/me"],
     enabled: !isAuthenticated,
     retry: false,
   });
+
+  useEffect(() => {
+    if (authData && !authLoading) {
+      setIsAuthenticated(true);
+      setAdminUser(authData as AdminUser);
+    }
+  }, [authData, authLoading]);
+
+  // Auto-login when auth check fails or no token exists
+  useEffect(() => {
+    if (!isAuthenticated && !authLoading && authError) {
+      const token = localStorage.getItem("adminToken");
+      if (!token) {
+        // No token exists, trigger auto-login
+        loginMutation.mutate();
+      }
+    }
+  }, [authError, authLoading, isAuthenticated]);
 
   // Get platform statistics
   const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
@@ -206,12 +224,6 @@ export default function Admin() {
     }
   }, []);
 
-  useEffect(() => {
-    if (authData && !authLoading) {
-      setIsAuthenticated(true);
-      setAdminUser(authData as AdminUser);
-    }
-  }, [authData, authLoading]);
 
   const loginMutation = useMutation({
     mutationFn: async () => {

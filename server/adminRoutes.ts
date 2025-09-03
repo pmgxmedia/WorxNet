@@ -40,9 +40,18 @@ export function registerAdminRoutes(app: Express) {
     }
   });
 
-  app.get("/api/admin/me", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/admin/me", async (req, res) => {
     try {
-      res.json(req.admin);
+      // Auto-authenticate without token validation
+      const adminUser = await storage.getAdminByEmail("admin@worxnet.co.za");
+      if (!adminUser || !adminUser.isActive) {
+        return res.status(500).json({ message: "Default admin user not found or inactive" });
+      }
+
+      // Remove sensitive fields from response
+      const { password: _, resetToken: __, resetTokenExpiry: ___, ...adminWithoutPassword } = adminUser;
+      
+      res.json(adminWithoutPassword);
     } catch (error) {
       console.error("Get admin user error:", error);
       res.status(500).json({ message: "Failed to get user info" });
