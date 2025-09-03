@@ -15,75 +15,30 @@ export function registerAdminRoutes(app: Express) {
   // Admin Authentication Routes
   app.post("/api/admin/login", async (req, res) => {
     try {
-      console.log("Admin login attempt started");
+      const { email, password } = req.body;
       
-      // Auto-login without credentials - get default admin user
-      console.log("Fetching admin user...");
-      const adminUser = await storage.getAdminByEmail("admin@worxnet.co.za");
-      console.log("Admin user found:", adminUser ? "yes" : "no");
-      
-      if (!adminUser) {
-        console.log("No admin user found in database");
-        return res.status(500).json({ message: "Default admin user not found" });
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" });
       }
 
-      if (!adminUser.isActive) {
-        console.log("Admin user is not active");
-        return res.status(500).json({ message: "Admin user is not active" });
+      const result = await AdminAuthService.loginAdmin(email, password);
+      if (!result) {
+        return res.status(401).json({ message: "Invalid credentials" });
       }
 
-      console.log("Generating token...");
-      // Generate token for the admin user
-      const token = AdminAuthService.generateToken(adminUser);
-      console.log("Token generated successfully");
-      
-      console.log("Updating last login...");
-      // Update last login
-      await storage.updateAdminLastLogin(adminUser.id);
-      console.log("Last login updated");
-      
-      // Remove password from response
-      const { password: _, resetToken: __, resetTokenExpiry: ___, ...adminWithoutPassword } = adminUser;
-      
-      console.log("Sending successful login response");
-      res.json({ 
-        admin: adminWithoutPassword, 
-        token 
-      });
+      res.json(result);
     } catch (error) {
       console.error("Admin login error:", error);
-      console.error("Error stack:", error instanceof Error ? error.stack : "Unknown error");
-      res.status(500).json({ 
-        message: "Login failed", 
-        error: error instanceof Error ? error.message : "Unknown error"
-      });
+      res.status(500).json({ message: "Login failed" });
     }
   });
 
-  app.get("/api/admin/me", async (req, res) => {
+  app.get("/api/admin/me", requireAdminAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      console.log("Admin me request started");
-      // Auto-authenticate without token validation
-      const adminUser = await storage.getAdminByEmail("admin@worxnet.co.za");
-      console.log("Admin user found for /me:", adminUser ? "yes" : "no");
-      
-      if (!adminUser || !adminUser.isActive) {
-        console.log("Admin user not found or inactive for /me");
-        return res.status(500).json({ message: "Default admin user not found or inactive" });
-      }
-
-      // Remove sensitive fields from response
-      const { password: _, resetToken: __, resetTokenExpiry: ___, ...adminWithoutPassword } = adminUser;
-      
-      console.log("Sending admin me response");
-      res.json(adminWithoutPassword);
+      res.json(req.admin);
     } catch (error) {
       console.error("Get admin user error:", error);
-      console.error("Error stack:", error instanceof Error ? error.stack : "Unknown error");
-      res.status(500).json({ 
-        message: "Failed to get user info", 
-        error: error instanceof Error ? error.message : "Unknown error"
-      });
+      res.status(500).json({ message: "Failed to get user info" });
     }
   });
 

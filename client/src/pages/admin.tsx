@@ -173,8 +173,8 @@ export default function Admin() {
     }
   });
 
-  // Check authentication status with auto-login fallback
-  const { data: authData, isLoading: authLoading, error: authError } = useQuery({
+  // Check authentication status
+  const { data: authData, isLoading: authLoading } = useQuery({
     queryKey: ["/api/admin/me"],
     enabled: !isAuthenticated,
     retry: false,
@@ -186,17 +186,6 @@ export default function Admin() {
       setAdminUser(authData as AdminUser);
     }
   }, [authData, authLoading]);
-
-  // Auto-login when auth check fails or no token exists
-  useEffect(() => {
-    if (!isAuthenticated && !authLoading && authError) {
-      const token = localStorage.getItem("adminToken");
-      if (!token) {
-        // No token exists, trigger auto-login
-        loginMutation.mutate();
-      }
-    }
-  }, [authError, authLoading, isAuthenticated]);
 
   // Get platform statistics
   const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
@@ -226,14 +215,14 @@ export default function Admin() {
 
 
   const loginMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (data: LoginFormData) => {
       const response = await fetch("/api/admin/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({}), // Empty body - no credentials required
+        body: JSON.stringify(data),
       });
 
       if (!response.ok) {
@@ -576,8 +565,8 @@ export default function Admin() {
     },
   });
 
-  const onLogin = () => {
-    loginMutation.mutate();
+  const onLogin = (data: LoginFormData) => {
+    loginMutation.mutate(data);
   };
 
   const onForgotPassword = (data: ForgotPasswordFormData) => {
@@ -639,20 +628,55 @@ export default function Admin() {
             </CardHeader>
             <CardContent>
               {currentView === 'login' && (
-                <div className="space-y-4">
-                  <div className="text-center text-sm text-muted-foreground mb-4">
-                    Admin access enabled without credentials
+                <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
+                  <div>
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      {...loginForm.register("email")}
+                      placeholder="admin@worxnet.co.za"
+                      data-testid="admin-email-input"
+                    />
+                    {loginForm.formState.errors.email && (
+                      <p className="text-sm text-red-600 mt-1">{loginForm.formState.errors.email.message}</p>
+                    )}
                   </div>
                   
+                  <div>
+                    <Label htmlFor="password">Password</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      {...loginForm.register("password")}
+                      placeholder="Enter your password"
+                      data-testid="admin-password-input"
+                    />
+                    {loginForm.formState.errors.password && (
+                      <p className="text-sm text-red-600 mt-1">{loginForm.formState.errors.password.message}</p>
+                    )}
+                  </div>
+
                   <Button 
-                    onClick={onLogin}
+                    type="submit" 
                     className="w-full"
                     disabled={loginMutation.isPending}
                     data-testid="admin-login-button"
                   >
-                    {loginMutation.isPending ? "Signing in..." : "Access Admin Dashboard"}
+                    {loginMutation.isPending ? "Signing in..." : "Sign In"}
                   </Button>
-                </div>
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentView('forgot-password')}
+                      className="text-sm text-primary hover:underline"
+                      data-testid="forgot-password-link"
+                    >
+                      Forgot your password?
+                    </button>
+                  </div>
+                </form>
               )}
 
               {currentView === 'forgot-password' && (
