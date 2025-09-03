@@ -1,0 +1,113 @@
+
+2025-09-03 19:29:33.30
+a85df6e0
+User
+[DEPLOYED] Admin found: false isActive: undefined
+2025-09-03 19:56:21.04
+aab1d727
+User
+at requireAdminAuth (file:///home/runner/workspace/dist/index.js:1249:42)
+2025-09-03 19:56:21.04
+aab1d727
+User
+at Layer.handle [as handle_request] (/home/runner/workspace/node_modules/express/lib/router/layer.js:95:5)
+2025-09-03 19:56:21.04
+aab1d727
+User
+at next (/home/runner/workspace/node_modules/express/lib/router/route.js:149:13)
+2025-09-03 19:56:21.04
+aab1d727
+User
+at Route.dispatch (/home/runner/workspace/node_modules/express/lib/router/route.js:119:3)
+2025-09-03 19:56:21.04
+aab1d727
+User
+at Layer.handle [as handle_request] (/home/runner/workspace/node_modules/express/lib/router/layer.js:95:5)
+2025-09-03 19:56:21.04
+aab1d727
+User
+at /home/runner/workspace/node_modules/express/lib/router/index.js:284:15
+2025-09-03 19:56:21.04
+aab1d727
+User
+[DEPLOYED] Token verification failed
+2025-09-03 19:56:21.04
+aab1d727
+User
+5:56:21 PM [express] GET /api/admin/me 401 in 6ms :: {"message":"Invalid or expired token"}
+2025-09-03 19:56:40.78
+aab1d727
+User
+[DEPLOYED] Admin login attempt - body: {"email":"admin@worxnet.co.za","password":"admin@1234"}
+2025-09-03 19:56:40.78
+aab1d727
+User
+[DEPLOYED] Attempting login for email: admin@worxnet.co.za
+2025-09-03 19:56:40.78
+aab1d727
+User
+[DEPLOYED] LoginAdmin called for email: admin@worxnet.co.za
+2025-09-03 19:56:40.88
+aab1d727
+User
+[DEPLOYED] Admin found: false isActive: undefined
+2025-09-03 19:56:40.88
+aab1d727
+User
+[DEPLOYED] Admin not found or inactive
+2025-09-03 19:56:40.88
+aab1d727
+User
+[DEPLOYED] Login failed - invalid credentials for: admin@worxnet.co.za
+2025-09-03 19:56:40.88
+aab1d727
+User
+5:56:40 PM [express] POST /api/admin/login 401 in 109ms :: {"message":"Invalid credentials"}
+2025-09-03 19:56:58.38
+aab1d727
+User
+5:56:58 PM [express] GET /api/flash-ads 200 in 96ms :: []
+2025-09-03 19:56:58.40
+aab1d727
+User
+5:56:58 PM [express] GET /api/service-stats 200 in 106ms :: {"cctv":0,"alarms":0,"access":0,"network…
+2025-09-03 19:56:58.40
+aab1d727
+User
+5:56:58 PM [express] GET /api/stats 200 in 105ms :: {"totalProviders":0,"verifiedProviders":0,"premi…
+2025-09-03 19:58:18.30
+c853530b
+System
+system: received signal terminated
+2025-09-03 20:04:27.34
+aab1d727
+System
+system: received signal terminated
+2025-09-03 20:04:48.16
+40057bc0
+User
+[DEPLOYED] Admin login attempt - body: {"email":"admin@worxnet.co.za","password":"admin@1234"}
+2025-09-03 20:04:48.16
+40057bc0
+User
+[DEPLOYED] Attempting login for email: admin@worxnet.co.za
+2025-09-03 20:04:48.16
+40057bc0
+User
+[DEPLOYED] LoginAdmin called for email: admin@worxnet.co.za
+2025-09-03 20:04:48.28
+40057bc0
+User
+[DEPLOYED] Admin found: false isActive: undefined
+2025-09-03 20:04:48.28
+40057bc0
+User
+[DEPLOYED] Admin not found or inactive
+2025-09-03 20:04:48.28
+40057bc0
+User
+[DEPLOYED] Login failed - invalid credentials for: admin@worxnet.co.za
+2025-09-03 20:04:48.28
+40057bc0
+User
+6:04:48 PM [express] POST /api/admin/login 401 in 115ms :: {"message":"Invalid credentials"}
