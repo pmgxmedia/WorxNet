@@ -218,9 +218,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createProvider(providerData: InsertServiceProvider): Promise<ServiceProvider> {
+    // Ensure isApproved is set to true for all new providers
+    const providerWithApproval = {
+      ...providerData,
+      isApproved: providerData.isApproved !== undefined ? providerData.isApproved : true
+    };
+    
     const [provider] = await db
       .insert(serviceProviders)
-      .values(providerData as any)
+      .values(providerWithApproval as any)
       .returning();
     return provider;
   }
@@ -484,6 +490,7 @@ export class DatabaseStorage implements IStorage {
       profileImage: application.profileImage,
       isVerified: true,
       isPremium: false,
+      isApproved: true, // Explicitly set approved when creating from application
       startingPrice: 1500, // Default starting price
       phone: application.phone,
       email: application.email,

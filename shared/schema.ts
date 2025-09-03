@@ -73,6 +73,8 @@ export const insertServiceProviderSchema = createInsertSchema(serviceProviders).
   createdAt: true,
   rating: true,
   reviewCount: true,
+}).extend({
+  isApproved: z.boolean().default(true), // Default to approved for admin-created providers
 });
 
 export const insertReviewSchema = createInsertSchema(reviews).omit({
