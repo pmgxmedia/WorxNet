@@ -230,6 +230,8 @@ export const insertProviderApplicationSchema = createInsertSchema(providerApplic
 }).extend({
   email: z.string().email("Please enter a valid email address"),
   phone: z.string().regex(/^(\+27|0)[0-9]{9}$/, "Please enter a valid South African phone number (e.g., +27123456789 or 0123456789)"),
+  services: z.array(z.string()).min(1, "Please select at least one service"),
+  yearsExperience: z.number().min(0, "Years of experience must be 0 or greater"),
 });
 
 export const insertFlashAdSchema = createInsertSchema(flashAds).omit({
