@@ -59,6 +59,39 @@ export function registerAdminRoutes(app: Express) {
     }
   });
 
+  // Emergency admin creation route (remove after use)
+  app.post("/api/admin/create-emergency", async (req, res) => {
+    try {
+      console.log("[DEPLOYED] Emergency admin creation attempt");
+      
+      // Check if admin already exists
+      const existingAdmin = await storage.getAdminByEmail("admin@worxnet.co.za");
+      if (existingAdmin) {
+        console.log("[DEPLOYED] Admin already exists");
+        return res.json({ message: "Admin user already exists" });
+      }
+
+      console.log("[DEPLOYED] Creating admin user...");
+      const adminUser = await storage.createAdminUser({
+        email: "admin@worxnet.co.za",
+        password: "admin@1234",
+        name: "System Administrator",
+        role: "super_admin",
+        isActive: true
+      });
+
+      console.log("[DEPLOYED] Admin user created successfully:", adminUser.email);
+      res.json({ message: "Admin user created successfully", email: adminUser.email });
+    } catch (error) {
+      console.error("[DEPLOYED] Emergency admin creation error:", error);
+      console.error("[DEPLOYED] Error stack:", error instanceof Error ? error.stack : "Unknown error");
+      res.status(500).json({ 
+        message: "Failed to create admin user", 
+        error: error instanceof Error ? error.message : "Unknown error" 
+      });
+    }
+  });
+
   // Password Reset Routes
   app.post("/api/admin/forgot-password", async (req, res) => {
     try {
