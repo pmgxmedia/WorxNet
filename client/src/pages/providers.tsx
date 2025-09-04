@@ -55,8 +55,8 @@ export default function Providers() {
     }
   }, []);
 
-  const { data: providers, isLoading } = useQuery({
-    queryKey: ['/api/providers', filters, userLocation],
+  const { data: providers, isLoading, error, isFetching } = useQuery({
+    queryKey: ['/api/providers', filters, userLocation?.lat && userLocation?.lng ? `${userLocation.lat},${userLocation.lng}` : 'no-location'],
     queryFn: async () => {
       const searchParams = new URLSearchParams();
       
@@ -81,7 +81,7 @@ export default function Providers() {
       }
 
       // Add user location for distance-based sorting
-      if (userLocation) {
+      if (userLocation?.lat && userLocation?.lng) {
         searchParams.append('userLat', userLocation.lat.toString());
         searchParams.append('userLng', userLocation.lng.toString());
       }
@@ -95,6 +95,9 @@ export default function Providers() {
       
       return await response.json();
     },
+    staleTime: 2 * 60 * 1000, // 2 minutes for provider data
+    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
+    placeholderData: (previousData) => previousData, // Keep showing previous data while new data loads
   });
 
   const handleFilterChange = (newFilters: typeof filters) => {
@@ -152,6 +155,13 @@ export default function Providers() {
                   </div>
                 </div>
               ))}
+            </div>
+          ) : error ? (
+            <div className="text-center py-12" data-testid="error-message">
+              <p className="text-xl text-red-600 mb-4">Error loading providers</p>
+              <p className="text-muted-foreground">
+                {error instanceof Error ? error.message : 'An unknown error occurred'}
+              </p>
             </div>
           ) : providers && providers.length > 0 ? (
             <>
