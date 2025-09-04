@@ -157,20 +157,30 @@ export class DatabaseStorage implements IStorage {
 
     const results = await query.orderBy(desc(serviceProviders.createdAt));
     
-    // If user location is provided, sort by distance
+    // If user location is provided, sort by distance (but keep all providers)
     if (filters?.userLat && filters?.userLng) {
       return results
-        .filter(provider => provider.latitude && provider.longitude) // Only include providers with coordinates
-        .map(provider => ({
-          ...provider,
-          distance: calculateDistance(
-            filters.userLat!,
-            filters.userLng!,
-            parseFloat(provider.latitude!),
-            parseFloat(provider.longitude!)
-          )
-        }))
-        .sort((a, b) => a.distance - b.distance); // Sort by distance (nearest first)
+        .map(provider => {
+          // Calculate distance only for providers with coordinates
+          if (provider.latitude && provider.longitude) {
+            return {
+              ...provider,
+              distance: calculateDistance(
+                filters.userLat!,
+                filters.userLng!,
+                parseFloat(provider.latitude!),
+                parseFloat(provider.longitude!)
+              )
+            };
+          } else {
+            // Include providers without coordinates at the end
+            return {
+              ...provider,
+              distance: Infinity // Put providers without coordinates at the end
+            };
+          }
+        })
+        .sort((a, b) => a.distance - b.distance); // Sort by distance (nearest first, then providers without coordinates)
     }
     
     return results;
