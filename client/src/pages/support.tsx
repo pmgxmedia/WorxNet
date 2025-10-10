@@ -9,7 +9,7 @@ export default function SupportCenterPage() {
       icon: Phone,
       title: "Phone Support",
       description: "Speak directly with our support team",
-      action: "Call +27 (0) 11 123 4567",
+      action: "Call 074 336 2126",
       hours: "Mon-Fri 8:00 AM - 6:00 PM"
     },
     {
