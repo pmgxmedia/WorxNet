@@ -14,7 +14,10 @@ Preferred communication style: Simple, everyday language.
 
 ### Frontend Architecture
 - **Framework**: React with TypeScript using Vite for build tooling and development server
-- **Routing**: Wouter for client-side routing with pages for home, provider listings, and provider details
+- **Routing**: Wouter for client-side routing with comprehensive page structure:
+  - **Main Pages**: Home, Provider Listings, Provider Details, Admin Dashboard, Provider Dashboard
+  - **Company Pages**: About Us, How It Works, Verification Process, Safety Standards, Contact
+  - **Provider Pages**: Join Application, Verification Requirements, Support Center
 - **UI Components**: Radix UI primitives with Tailwind CSS for styling, following a design system with consistent theming
 - **State Management**: TanStack Query for server state management and data fetching
 - **Form Handling**: React Hook Form with Zod validation for type-safe form management
