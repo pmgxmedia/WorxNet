@@ -133,8 +133,9 @@ export default function ProviderModal({ provider, onClose }: ProviderModalProps)
             <div className="flex-1">
               <img
                 src={provider.profileImage || `https://images.unsplash.com/photo-1560472354-b33ff0c44a43?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=300`}
-                alt="Provider office"
+                alt={`${provider.name} company profile`}
                 className="w-full h-64 object-cover rounded-xl"
+                data-testid="provider-profile-image"
               />
             </div>
             <div className="flex-1">
