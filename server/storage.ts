@@ -496,6 +496,7 @@ export class DatabaseStorage implements IStorage {
       description: `Professional ${application.services.join(", ")} services with ${application.yearsExperience} years of experience.`,
       location: application.location,
       province: application.province,
+      physicalAddress: application.physicalAddress,
       services: application.services,
       profileImage: application.profileImage,
       isVerified: true,

@@ -70,7 +70,7 @@ export default function ProviderCard({ provider, onClick }: ProviderCardProps) {
                 </h3>
                 <p className="text-sm text-muted-foreground flex items-center" data-testid="provider-location">
                   <MapPin className="w-3 h-3 mr-1" />
-                  {provider.location}, {provider.province}
+                  {provider.physicalAddress || `${provider.location}, ${provider.province}`}
                 </p>
               </div>
               <div className="text-right">
@@ -88,7 +88,7 @@ export default function ProviderCard({ provider, onClick }: ProviderCardProps) {
             
             <p className="text-sm text-muted-foreground mb-4 flex items-center" data-testid="provider-address">
               <MapPin className="w-4 h-4 mr-2 flex-shrink-0" />
-              {provider.location}, {provider.province}
+              {provider.physicalAddress || `${provider.location}, ${provider.province}`}
             </p>
             
             <div className="flex flex-wrap gap-2 mb-4">
