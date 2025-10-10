@@ -23,7 +23,7 @@ export default function ContactPage() {
     {
       icon: Phone,
       title: "Phone",
-      details: "+27 (0) 11 123 4567",
+      details: "074 336 2126",
       subtext: "Mon-Fri 8:00 AM - 6:00 PM"
     },
     {
@@ -212,14 +212,14 @@ export default function ContactPage() {
                 </p>
                 <div className="space-y-3">
                   <a 
-                    href="tel:+27111234567" 
+                    href="tel:0743362126" 
                     className="flex items-center gap-3 p-3 bg-background rounded-lg hover:bg-muted/50 transition-colors"
                     data-testid="phone-link"
                   >
                     <Phone className="w-5 h-5 text-primary" />
                     <div>
                       <p className="font-medium">Call Us</p>
-                      <p className="text-sm text-muted-foreground">+27 (0) 11 123 4567</p>
+                      <p className="text-sm text-muted-foreground">074 336 2126</p>
                     </div>
                   </a>
                   <a 
