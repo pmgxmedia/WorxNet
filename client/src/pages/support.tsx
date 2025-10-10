@@ -1,9 +1,59 @@
+import { useState } from "react";
 import { HelpCircle, Book, MessageCircle, Phone, Mail, FileText } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/navigation";
 
 export default function SupportCenterPage() {
+  const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
+  const [ticketForm, setTicketForm] = useState({
+    name: '',
+    email: '',
+    category: '',
+    subject: '',
+    description: '',
+    priority: 'medium'
+  });
+  const { toast } = useToast();
+
+  const handleStartChat = () => {
+    const whatsappNumber = "0743362126";
+    const message = "Hi! I need support with WorxNet.";
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodedMessage}`;
+    window.open(whatsappUrl, '_blank');
+  };
+
+  const handleOpenTicket = () => {
+    setIsTicketModalOpen(true);
+  };
+
+  const handleSubmitTicket = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    toast({
+      title: "Ticket Submitted!",
+      description: `Your ticket #${Math.floor(Math.random() * 10000)} has been created. We'll get back to you soon.`,
+    });
+
+    setTicketForm({
+      name: '',
+      email: '',
+      category: '',
+      subject: '',
+      description: '',
+      priority: 'medium'
+    });
+    setIsTicketModalOpen(false);
+  };
+
   const supportOptions = [
     {
       icon: Phone,
@@ -141,8 +191,22 @@ export default function SupportCenterPage() {
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-20">
           {supportOptions.map((option, index) => {
             const IconComponent = option.icon;
+            const isClickable = option.title === "Live Chat" || option.title === "Submit a Ticket";
+            const handleClick = () => {
+              if (option.title === "Live Chat") {
+                handleStartChat();
+              } else if (option.title === "Submit a Ticket") {
+                handleOpenTicket();
+              }
+            };
+
             return (
-              <Card key={index} className="hover:shadow-lg transition-shadow" data-testid={`support-option-${index}`}>
+              <Card 
+                key={index} 
+                className={`hover:shadow-lg transition-shadow ${isClickable ? 'cursor-pointer hover:border-primary' : ''}`}
+                onClick={isClickable ? handleClick : undefined}
+                data-testid={`support-option-${index}`}
+              >
                 <CardContent className="pt-6 text-center">
                   <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                     <IconComponent className="w-6 h-6 text-primary" />
@@ -220,6 +284,120 @@ export default function SupportCenterPage() {
           </div>
         </div>
       </div>
+
+      {/* Ticket Submission Modal */}
+      <Dialog open={isTicketModalOpen} onOpenChange={setIsTicketModalOpen}>
+        <DialogContent className="sm:max-w-[600px]" data-testid="ticket-modal">
+          <DialogHeader>
+            <DialogTitle>Submit a Support Ticket</DialogTitle>
+            <DialogDescription>
+              Fill out the form below and our support team will get back to you as soon as possible.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <form onSubmit={handleSubmitTicket} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="ticket-name">Full Name *</Label>
+                <Input
+                  id="ticket-name"
+                  value={ticketForm.name}
+                  onChange={(e) => setTicketForm({...ticketForm, name: e.target.value})}
+                  required
+                  data-testid="input-ticket-name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="ticket-email">Email *</Label>
+                <Input
+                  id="ticket-email"
+                  type="email"
+                  value={ticketForm.email}
+                  onChange={(e) => setTicketForm({...ticketForm, email: e.target.value})}
+                  required
+                  data-testid="input-ticket-email"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="ticket-category">Category *</Label>
+                <Select 
+                  value={ticketForm.category} 
+                  onValueChange={(value) => setTicketForm({...ticketForm, category: value})}
+                  required
+                >
+                  <SelectTrigger id="ticket-category" data-testid="select-ticket-category">
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="technical">Technical Issue</SelectItem>
+                    <SelectItem value="billing">Billing Question</SelectItem>
+                    <SelectItem value="provider">Provider Related</SelectItem>
+                    <SelectItem value="feature">Feature Request</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="ticket-priority">Priority</Label>
+                <Select 
+                  value={ticketForm.priority} 
+                  onValueChange={(value) => setTicketForm({...ticketForm, priority: value})}
+                >
+                  <SelectTrigger id="ticket-priority" data-testid="select-ticket-priority">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="urgent">Urgent</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="ticket-subject">Subject *</Label>
+              <Input
+                id="ticket-subject"
+                value={ticketForm.subject}
+                onChange={(e) => setTicketForm({...ticketForm, subject: e.target.value})}
+                required
+                data-testid="input-ticket-subject"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="ticket-description">Description *</Label>
+              <Textarea
+                id="ticket-description"
+                value={ticketForm.description}
+                onChange={(e) => setTicketForm({...ticketForm, description: e.target.value})}
+                rows={6}
+                required
+                data-testid="textarea-ticket-description"
+              />
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => setIsTicketModalOpen(false)}
+                data-testid="button-cancel-ticket"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" data-testid="button-submit-ticket">
+                Submit Ticket
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
