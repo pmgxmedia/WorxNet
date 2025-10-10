@@ -16,7 +16,7 @@ export default function SupportCenterPage() {
       icon: Mail,
       title: "Email Support",
       description: "Send us a detailed message",
-      action: "support@worxnet.co.za",
+      action: "pmgxmedia@gmail.com",
       hours: "24-hour response time"
     },
     {

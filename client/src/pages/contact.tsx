@@ -29,7 +29,7 @@ export default function ContactPage() {
     {
       icon: Mail,
       title: "Email",
-      details: "support@worxnet.co.za",
+      details: "pmgxmedia@gmail.com",
       subtext: "We'll respond within 24 hours"
     },
     {
@@ -223,14 +223,14 @@ export default function ContactPage() {
                     </div>
                   </a>
                   <a 
-                    href="mailto:support@worxnet.co.za" 
+                    href="mailto:pmgxmedia@gmail.com" 
                     className="flex items-center gap-3 p-3 bg-background rounded-lg hover:bg-muted/50 transition-colors"
                     data-testid="email-link"
                   >
                     <Mail className="w-5 h-5 text-primary" />
                     <div>
                       <p className="font-medium">Email Us</p>
-                      <p className="text-sm text-muted-foreground">support@worxnet.co.za</p>
+                      <p className="text-sm text-muted-foreground">pmgxmedia@gmail.com</p>
                     </div>
                   </a>
                 </div>
