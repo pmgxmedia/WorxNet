@@ -125,7 +125,7 @@ export default function Footer() {
             {showAdminLink && (
               <Link 
                 href="/admin" 
-                className="text-xs hover:text-primary transition-colors mt-2 md:mt-0 animate-in fade-in duration-300"
+                className="text-xs text-red-500 hover:text-red-600 transition-colors mt-2 md:mt-0 animate-in fade-in duration-300"
                 data-testid="admin-access-link"
               >
                 Admin Access
