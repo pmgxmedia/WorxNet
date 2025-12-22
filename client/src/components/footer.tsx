@@ -1,9 +1,23 @@
+import { useState, useRef } from "react";
 import { Link } from "wouter";
 import { Shield, Facebook, Twitter, Linkedin } from "lucide-react";
 import logoImage from "@assets/generated_images/WorxNet_network_hexagon_logo_512c2765.png";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const [showAdminLink, setShowAdminLink] = useState(false);
+  const lastTapRef = useRef<number>(0);
+
+  const handleCopyrightTap = () => {
+    const now = Date.now();
+    const timeSinceLastTap = now - lastTapRef.current;
+    
+    if (timeSinceLastTap < 300 && timeSinceLastTap > 0) {
+      setShowAdminLink(true);
+      setTimeout(() => setShowAdminLink(false), 5000);
+    }
+    lastTapRef.current = now;
+  };
 
   const footerSections = [
     {
@@ -102,14 +116,21 @@ export default function Footer() {
 
         <div className="border-t border-border mt-8 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center text-muted-foreground">
-            <p>&copy; {currentYear} WorxNet. All rights reserved. | Privacy Policy | Terms of Service</p>
-            <Link 
-              href="/admin" 
-              className="text-xs hover:text-primary transition-colors mt-2 md:mt-0"
-              data-testid="admin-access-link"
+            <p 
+              onClick={handleCopyrightTap}
+              className="cursor-default select-none"
             >
-              Admin Access
-            </Link>
+              &copy; {currentYear} WorxNet. All rights reserved. | Privacy Policy | Terms of Service
+            </p>
+            {showAdminLink && (
+              <Link 
+                href="/admin" 
+                className="text-xs hover:text-primary transition-colors mt-2 md:mt-0 animate-in fade-in duration-300"
+                data-testid="admin-access-link"
+              >
+                Admin Access
+              </Link>
+            )}
           </div>
         </div>
       </div>
